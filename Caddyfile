@@ -1,0 +1,47 @@
+{
+	admin off
+	auto_https disable_redirects
+	servers {
+		strict_sni_host
+	}
+	on_demand_tls {
+		ask http://{$SUB2_ADDRESS:sub2api:8080}/_partner-tls
+	}
+}
+
+# This example owns ports 80 and 443. Merge it with the existing gateway
+# where applicable. Do not expose the application port to the public.
+http://{$PRIMARY_DOMAIN:console.example.com} {
+	redir https://{$PRIMARY_DOMAIN:console.example.com}{uri} 308
+}
+
+http:// {
+	route {
+		forward_auth {$SUB2_ADDRESS:sub2api:8080} {
+			uri /api/v1/site/ready
+			header_up X-Partner-Ingress 1
+		}
+		redir https://{host}{uri} 308
+	}
+}
+
+https://{$PRIMARY_DOMAIN:console.example.com} {
+	@private path /_partner-tls /_partner-tls/*
+	respond @private 404
+	reverse_proxy {$SUB2_ADDRESS:sub2api:8080} {
+		header_up -X-Partner-Ingress
+		flush_interval -1
+	}
+}
+
+https:// {
+	@private path /_partner-tls /_partner-tls/*
+	respond @private 404
+	tls {
+		on_demand
+	}
+	reverse_proxy {$SUB2_ADDRESS:sub2api:8080} {
+		header_up X-Partner-Ingress 1
+		flush_interval -1
+	}
+}

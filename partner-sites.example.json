@@ -1,0 +1,7 @@
+{
+  "origin": "https://console.example.com",
+  "ingress": ["192.0.2.10"],
+  "reserved": ["example.com", "example.net"],
+  "tls_address": "partner-gateway:443",
+  "ask_host": "sub2api"
+}

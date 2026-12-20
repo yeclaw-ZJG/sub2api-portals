@@ -1,0 +1,43 @@
+# Merge with the official v0.2.30 deploy/docker-compose.yml in the same project.
+# Keep all real configuration and certificate data outside the checkout.
+services:
+  sub2api:
+    image: ${SUB2_PORTALS_IMAGE:-yeclaw-portals:0.2.30-r1}
+    pull_policy: never
+    ports: !reset []
+    environment:
+      PARTNER_SITES_CONFIG: /etc/partner-sites.json
+    volumes:
+      - type: bind
+        source: ${PARTNER_CONFIG_FILE:?set an absolute path to your JSON file}
+        target: /etc/partner-sites.json
+        read_only: true
+        bind:
+          create_host_path: false
+  partner-gateway:
+    image: ${PARTNER_CADDY_IMAGE:-caddy:2-alpine}
+    restart: unless-stopped
+    environment:
+      PRIMARY_DOMAIN: ${PRIMARY_DOMAIN:?set the main site host without a scheme}
+      SUB2_ADDRESS: sub2api:8080
+    volumes:
+      - type: bind
+        source: ${PARTNER_CADDY_FILE:?set an absolute path to Caddyfile}
+        target: /etc/caddy/Caddyfile
+        read_only: true
+        bind:
+          create_host_path: false
+      - partner_caddy_data:/data
+      - partner_caddy_config:/config
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    networks:
+      - sub2api-network
+    depends_on:
+      sub2api:
+        condition: service_healthy
+volumes:
+  partner_caddy_data:
+  partner_caddy_config:
