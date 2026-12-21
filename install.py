@@ -13,8 +13,8 @@ import sys
 import tempfile
 
 HERE = Path(__file__).resolve().parent
-MANIFEST_SHA = "b20ccfa0d94162b5d0a9ecc16e283e1ec710c6d4c78e169a858be3af6ccaf472"
-PACKAGE = "yeclaw-portals-0.2.30-r1"
+MANIFEST_SHA = "6cbc1fbb2f0b94462acfca34911897aafcc27e75cb45e05622b081d2e559d71d"
+PACKAGE = "yeclaw-portals-0.2.30-r2"
 
 
 class Stop(Exception):
@@ -88,28 +88,34 @@ def read_if_present(path):
     return path.read_bytes() if regular(path, missing=True) else None
 
 
-def package():
+def package(previous=False):
     raw = (HERE / "manifest.json").read_bytes()
     require(sha(raw) == MANIFEST_SHA, "清单校验失败，请重新解压原始包")
     meta = json.loads(raw)
-    patch = (HERE / "portals.patch").read_bytes()
+    full = (HERE / "portals.patch").read_bytes()
+    upgrade = (HERE / "upgrade-v0.1.0.patch").read_bytes()
     require(
-        meta["id"] == PACKAGE and sha(patch) == meta["patch_sha256"],
+        meta["id"] == PACKAGE
+        and sha(full) == meta["patch_sha256"]
+        and sha(upgrade) == meta["upgrade_sha256"],
         "增量补丁不完整或已被改动",
     )
+    patch = upgrade if previous else full
+    if previous:
+        for info in meta["files"].values():
+            info["before"] = info["previous"]
+    targets = {
+        name for name, info in meta["files"].items() if info["before"] != info["after"]
+    }
     pieces = patch.split(b"diff --git ")
-    require(
-        pieces.pop(0) == b"" and len(pieces) == len(meta["files"]), "补丁文件数量不匹配"
-    )
+    require(pieces.pop(0) == b"" and len(pieces) == len(targets), "补丁文件数量不匹配")
     changes = {}
     for block in pieces:
         lines = block.splitlines(keepends=True)
         match = re.fullmatch(rb"a/(\S+) b/\1\n", lines.pop(0))
         require(match, "补丁头无效")
         name = match[1].decode("ascii")
-        require(
-            name in meta["files"] and name not in changes, f"补丁路径重复或多余 {name}"
-        )
+        require(name in targets and name not in changes, f"补丁路径重复或多余 {name}")
         added = meta["files"][name]["before"] is None
         header = (
             ["new file mode 100644\n", "--- /dev/null\n"]
@@ -121,6 +127,7 @@ def package():
             lines[: len(header)] == [v.encode() for v in header], f"文件头不匹配 {name}"
         )
         changes[name] = lines[len(header) :]
+    meta["baseline"] = "v0.1.0" if previous else "upstream"
     return meta, changes
 
 
@@ -168,12 +175,15 @@ def inspect_tree(root, meta, undo):
             errors.append(f"版本或依赖文件不符  {name}")
     if not undo:
         migrations = target(root, "backend/migrations/254_partner_sites.sql").parent
+        reserved = {
+            254: "254_partner_sites.sql",
+            255: "255_partner_notices.sql",
+            256: "256_partner_retirement.sql",
+        }
         for migration in migrations.iterdir():
-            if (
-                re.match(r"^0*254(?:[_.-]|$)", migration.name)
-                and migration.name != "254_partner_sites.sql"
-            ):
-                errors.append(f"迁移序号 254 已占用  {migration.name}")
+            match = re.match(r"^0*(254|255|256)(?:[_.-]|$)", migration.name)
+            if match and migration.name != reserved[int(match[1])]:
+                errors.append(f"迁移序号 {match[1]} 已占用  {migration.name}")
     state, data = {}, {}
     for name, hashes in meta["files"].items():
         current = data[name] = read_if_present(target(root, name))
@@ -182,6 +192,8 @@ def inspect_tree(root, meta, undo):
             state[name] = "base"
         elif actual == hashes["after"]:
             state[name] = "installed"
+        elif actual == hashes["previous"]:
+            state[name] = "previous"
         else:
             errors.append(f"本地改动、文件缺失或新增文件重名  {name}")
     require(not errors, "预检未通过，未写源码\n" + "\n".join(errors))
@@ -231,12 +243,19 @@ def backup_data(folder, root, meta, current=None):
             json.dumps(sorted(set(missing))), encoding="ascii"
         )
         (scratch / "manifest.sha256").write_text(MANIFEST_SHA + "\n", encoding="ascii")
+        (scratch / "baseline").write_text(meta["baseline"] + "\n", encoding="ascii")
         scratch.rename(folder)
     marker = folder / "manifest.sha256"
     regular(marker)
     require(
         marker.read_text(encoding="ascii").strip() == MANIFEST_SHA,
         "备份对应其他补丁，已停止",
+    )
+    path = folder / "baseline"
+    regular(path)
+    require(
+        path.read_text(encoding="ascii").strip() == meta["baseline"],
+        "备份起点不同，请使用独立源码目录",
     )
     originals = {}
     for name, hashes in meta["files"].items():
@@ -361,36 +380,59 @@ def main():
     undo = args.action == "rollback"
     with exclusive(root, args.action in ("apply", "rollback")):
         states, current = inspect_tree(root, meta, undo)
-        installed = sum(value == "installed" for value in states.values())
+
+        def matches(field):
+            return all(
+                normalized(value) == meta["files"][name][field]
+                for name, value in current.items()
+            )
+
         total = len(states)
-        print(
-            f"Sub2API {meta['version']}   增量匹配 {installed}/{total}   上游原件 {total - installed}/{total}"
-        )
+        installed = matches("after")
+        clean = matches("before")
+        previous = matches("previous")
         if undo:
-            if not installed:
-                print("已是原始源码，无需回退。")
+            if clean or previous:
+                print("已是安装前源码，无需回退。")
                 return
+            require(
+                regular(backup, directory=True, missing=True),
+                "未找到本安装器的原始备份，禁止自动回退",
+            )
+            source = backup / "baseline"
+            regular(source)
+            baseline = source.read_text(encoding="ascii").strip()
+            require(baseline in ("upstream", "v0.1.0"), "备份起点不匹配")
+            meta, _ = package(baseline == "v0.1.0")
             originals = backup_data(backup, root, meta)
-            for name, state in states.items():
-                if state == "base":
-                    require(
-                        current[name] == originals[name],
-                        f"原始文件换行已改变，请人工检查 {name}",
-                    )
+            for name, value in current.items():
+                require(
+                    value == originals[name]
+                    or normalized(value) == meta["files"][name]["after"],
+                    f"当前源码与备份不属于同一次安装 {name}",
+                )
             folders = installed_dirs(backup, root, meta)
             n = transact(root, current, originals)
             empty_dirs(folders)
-            print(f"已恢复 {n} 个源码文件。运行中的服务、账单与数据库未改动。")
+            print(
+                f"已恢复 {n} 个源码文件，起点为 {baseline}。运行中的服务、账单与数据库未改动。"
+            )
+            print("发生新版公告、关站或会话迁移后，禁止把旧核心接回流量。")
             return
-        if installed == total:
-            print("已安装，目标文件全部校验通过。未重复写入。")
+        if installed:
+            print(
+                f"已安装 v0.2.0，{total}/{total} 个目标文件全部校验通过。未重复写入。"
+            )
             return
         require(
-            installed == 0,
+            clean or previous,
             "源码仅包含部分补丁，请人工核对。若由本工具中断，可先执行 rollback。",
         )
-        require(args.action != "verify", "尚未安装增量")
-        planned = {}
+        require(args.action != "verify", "尚未安装 v0.2.0 增量")
+        if previous:
+            meta, changes = package(True)
+        print(f"安装起点 {meta['baseline']}，本次需更新 {len(changes)} 个文件。")
+        planned = current.copy()
         for name, delta in changes.items():
             result = render(name, current[name], delta)
             require(
@@ -398,6 +440,13 @@ def main():
                 f"生成文件校验失败 {name}",
             )
             planned[name] = result
+        require(
+            all(
+                normalized(value) == meta["files"][name]["after"]
+                for name, value in planned.items()
+            ),
+            "安装结果校验失败",
+        )
         if args.action == "check":
             print(f"预检通过，已在内存验证 {total} 个目标文件。未写入。")
             return

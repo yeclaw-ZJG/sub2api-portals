@@ -4,9 +4,20 @@
 
 让已有主站的普通用户用自己的域名经营 API 副站。管理员首次部署扩展后，可以在「副站管理」填写域名和站长邮箱，也可以从「用户管理」直接为已有用户接入新站。站长登录主站，在「我的副站」管理品牌、分组、售价和资金。客户使用自己的副站域名注册、创建密钥、查看用量和兑换余额。
 
-**独立功能包 v0.1.0**，适配 [Sub2API v0.2.30](https://github.com/Wei-Shaw/sub2api/tree/bbdd6de93857a7c3c1a678488f9a963ba4406896) 标准模式。安装时需要该版本的干净源码，无需其他 yeclaw 扩展。主副站共用原版 Vue 页面和单个嵌入式后端。只需构建一次，无需给每个域名再部署一套前端。
+**独立功能包 v0.2.0**，适配 [Sub2API v0.2.30](https://github.com/Wei-Shaw/sub2api/tree/bbdd6de93857a7c3c1a678488f9a963ba4406896) 标准模式。可从该版本的干净源码安装，也可从完整的 v0.1.0 副站功能包升级。无需其他 yeclaw 扩展。主副站共用原版 Vue 页面和单个嵌入式后端。只需构建一次，无需给每个域名再部署一套前端。
 
 [部署与回退](DEPLOY.md) · [资金结算和对账](ACCOUNTING.md) · [验证方法及边界](VALIDATION.md) · [来源与许可](NOTICE.md)
+
+## 本版新增
+
+| 角色 | 入口 | 可以做什么 |
+| --- | --- | --- |
+| 站长 | 主站 → 我的副站 → 公告管理 | 自写公告，或逐条选取主站公开公告，编辑副本、预览后发布，设置截止时间、登录弹窗及撤回 |
+| 会员 | 副站顶部铃铛 | 阅读本站公告。各站独立保存已读状态，不会自动收到主站公告 |
+| 主站管理员 | 副站管理 → 删除副站 | 预览会员、密钥及余额，输入完整域名确认关站，保留引导页并将会员转回主站 |
+| 主站管理员 | 副站管理 → 关站引导页 | 再次核对域名和关闭时间后释放。重新接入会创建全新站点 |
+
+**关站举例**　分成 20% 相当于在主站价上加价 25%。会员剩余 125 面值、对应本金 100，关站后主站保留这 100 本金，之后按主站价使用。站长不会再被扣款或收到第二次返现。原账号和密码继续有效，需要到主站重新登录并创建新密钥。只想暂时停用时请选择「暂停」。
 
 ## 三步接入新站
 
@@ -44,9 +55,9 @@
 
 ## 下载与试装
 
-在本仓库的 **Releases** 中下载 `sub2api-portals-v0.1.0.zip` 和同名 `.sha256`。ZIP 只包含此功能的补丁、安装器、示例模板、说明与测试文件。请使用 Release 附件校验值检查该 ZIP，GitHub 自动生成的源码归档采用另一种打包方式。
+从 [v0.2.0 发布页](https://github.com/yeclaw-ZJG/sub2api-portals/releases/tag/v0.2.0) 下载 [独立功能包](https://github.com/yeclaw-ZJG/sub2api-portals/releases/download/v0.2.0/sub2api-portals-v0.2.0.zip) 和 [SHA-256 校验文件](https://github.com/yeclaw-ZJG/sub2api-portals/releases/download/v0.2.0/sub2api-portals-v0.2.0.zip.sha256)。ZIP 只包含此功能的补丁、安装器、示例模板、说明与测试文件。请使用 Release 附件校验值检查该 ZIP，GitHub 自动生成的源码归档采用另一种打包方式。
 
-在安装包解压目录执行。请使用独立源码目录，保留 LF 换行。安装脚本只处理源码，不连接数据库或启动服务。
+**首次安装**可在安装包解压目录执行下列命令。请使用独立源码目录，保留 LF 换行。安装脚本只处理源码，不连接数据库或启动服务。
 
 ```sh
 set -eu
@@ -60,13 +71,27 @@ python3 install.py apply --source "$SOURCE"
 python3 install.py verify --source "$SOURCE"
 ```
 
+**已有 v0.1.0** 时，在新安装包目录将 `SOURCE` 指向完整的旧版源码目录，直接执行以下命令。不要先卸载旧版。已有其他改动时请在独立副本合并并重新测试。两个补丁按起点二选一，安装器会自动判断。
+
+```sh
+set -eu
+sha256sum -c SHA256SUMS
+: "${SOURCE:?set the existing source directory}"
+python3 install.py check --source "$SOURCE"
+python3 install.py apply --source "$SOURCE"
+python3 install.py verify --source "$SOURCE"
+```
+
+数据库要求 PostgreSQL 14 或更新版本。旧版迁移 `254` 保持不变，本次新增 `255` 和 `256`。升级时先排空旧实例，再开放新版管理操作。发生副站公告、关站或会话迁移后，**禁止接回旧核心**。
+
 首次启动扩展版后端会执行数据库迁移，即使没有启用副站。**启动前请完成备份、恢复演练和 [迁移预检](preflight.sql)。** 部署、网关和停用步骤见 [部署指南](DEPLOY.md)。有真实副站用户后，停用功能时要保留账号归属检查和资金流水。
 
 ## 包内文件
 
 | 文件 | 用途 |
 | --- | --- |
-| `portals.patch`、`manifest.json`、`install.py` | 源码差异、校验摘要、安装与源码回退 |
+| `portals.patch`、`upgrade-v0.1.0.patch` | 从官方原版安装或从首版升级的独立源码差异 |
+| `manifest.json`、`install.py` | 起点识别、逐文件校验、安装与源码回退 |
 | `compose.portals.yaml`、`Caddyfile` | 合并官方 Compose 配置、接入域名和证书的占位模板 |
 | `partner-sites.example.json` | 示例入口配置，使用前替换为自己的地址 |
 | `preflight.sql`、`reconcile.sql` | 只读迁移检查和资金汇总 |

@@ -8,6 +8,12 @@ DO $check$
 DECLARE
     migration constant text := '254_partner_sites.sql';
     expected constant text := '77582cdbc0957957533f4d5ee62ed05723f50f5568424fc340daf79ffded1549';
+    notices constant text := '255_partner_notices.sql';
+    retirement constant text := '256_partner_retirement.sql';
+    notice_digest constant text := '451982691a10aaf9aa43ab4e09b163f2687108c415f7aae81b3c114493d55d66';
+    close_digest constant text := '404c2b83e7314ee91178f4f0e6ec6521947c6fab59396a3894a061465d6009e2';
+    got_notices text;
+    got_retirement text;
     installed text;
     objects text[] := ARRAY[
         'partner_sites', 'partner_site_charges', 'partner_site_catalog',
@@ -17,6 +23,13 @@ DECLARE
     obj text;
     present boolean;
 BEGIN
+    IF current_setting('server_version_num')::integer<140000 THEN
+        RAISE EXCEPTION 'This release requires PostgreSQL 14 or newer';
+    END IF;
+    IF to_regclass('announcements') IS NULL OR to_regclass('api_keys') IS NULL
+       OR to_regclass('user_allowed_groups') IS NULL OR to_regclass('user_group_rate_multipliers') IS NULL THEN
+        RAISE EXCEPTION 'Missing upstream tables in current search path';
+    END IF;
     IF to_regclass('schema_migrations') IS NULL OR to_regclass('users') IS NULL
        OR to_regclass('payment_orders') IS NULL OR to_regclass('redeem_codes') IS NULL OR to_regclass('groups') IS NULL OR to_regclass('usage_logs') IS NULL THEN
         RAISE EXCEPTION 'Use the existing Sub2API database and its original search_path';
@@ -30,6 +43,49 @@ BEGIN
     SELECT checksum INTO installed FROM schema_migrations WHERE filename=migration;
     IF installed IS NOT NULL AND installed <> expected THEN
         RAISE EXCEPTION 'The recorded partner migration differs from this package';
+    END IF;
+    IF EXISTS (SELECT 1 FROM schema_migrations WHERE
+        (filename ~ '^0*255[_.-]' AND filename<>notices) OR
+        (filename ~ '^0*256[_.-]' AND filename<>retirement)) THEN
+        RAISE EXCEPTION 'Migration number 255 or 256 is occupied';
+    END IF;
+    SELECT checksum INTO got_notices FROM schema_migrations WHERE filename=notices;
+    SELECT checksum INTO got_retirement FROM schema_migrations WHERE filename=retirement;
+    IF got_notices IS NOT NULL AND (installed IS NULL OR got_notices<>notice_digest) THEN
+        RAISE EXCEPTION 'Notice migration checksum or predecessor mismatch';
+    END IF;
+    IF got_retirement IS NOT NULL AND (got_notices IS NULL OR got_retirement<>close_digest) THEN
+        RAISE EXCEPTION 'Retirement migration checksum or predecessor mismatch';
+    END IF;
+    FOREACH obj IN ARRAY ARRAY['partner_notices','partner_notice_reads','partner_notices_recent','partner_notice_reads_member'] LOOP
+        IF (to_regclass(obj) IS NOT NULL) IS DISTINCT FROM (got_notices IS NOT NULL) THEN
+            RAISE EXCEPTION 'Notice migration name conflict or missing object %',obj;
+        END IF;
+    END LOOP;
+    FOREACH obj IN ARRAY ARRAY['partner_site_memberships','partner_site_key_history','partner_keys_by_member','partner_keys_retired'] LOOP
+        IF (to_regclass(obj) IS NOT NULL) IS DISTINCT FROM (got_retirement IS NOT NULL) THEN
+            RAISE EXCEPTION 'Retirement migration name conflict or missing object %',obj;
+        END IF;
+    END LOOP;
+    FOREACH obj IN ARRAY ARRAY['closed_at','released_at'] LOOP
+        IF EXISTS(SELECT 1 FROM pg_attribute WHERE attrelid=to_regclass('partner_sites') AND attname=obj AND NOT attisdropped)
+           IS DISTINCT FROM (got_retirement IS NOT NULL) THEN
+            RAISE EXCEPTION 'Retirement column mismatch %', obj;
+        END IF;
+    END LOOP;
+    IF (to_regprocedure('partner_membership_guard()') IS NOT NULL) IS DISTINCT FROM (got_retirement IS NOT NULL)
+       OR (to_regprocedure('partner_key_guard()') IS NOT NULL) IS DISTINCT FROM (got_retirement IS NOT NULL)
+       OR EXISTS(SELECT 1 FROM pg_attribute WHERE attrelid='users'::regclass AND attname='portal_session_version' AND NOT attisdropped)
+            IS DISTINCT FROM (got_retirement IS NOT NULL) THEN
+        RAISE EXCEPTION 'Session or migration guard mismatch';
+    END IF;
+    IF pg_get_serial_sequence('announcements','id') IS NULL THEN
+        RAISE EXCEPTION 'Upstream announcement ID sequence not found';
+    END IF;
+    IF EXISTS(SELECT 1 FROM pg_trigger WHERE (tgrelid='users'::regclass AND tgname='partner_membership_link')
+         OR (tgrelid='api_keys'::regclass AND tgname='partner_key_link'))
+       AND got_retirement IS NULL THEN
+        RAISE EXCEPTION 'A site guard trigger name is already in use';
     END IF;
     FOREACH obj IN ARRAY objects LOOP
         IF (to_regclass(obj) IS NOT NULL) IS DISTINCT FROM (installed IS NOT NULL) THEN
@@ -51,6 +107,9 @@ BEGIN
     ) THEN
         RAISE EXCEPTION 'Missing native site or redemption columns';
     END IF;
+    IF current_setting('partner.require_v1_compat', true)='on' AND installed IS NULL THEN
+        RAISE EXCEPTION 'This database does not contain the required partner schema';
+    END IF;
     IF installed IS NULL THEN
         RAISE NOTICE 'Ready for an initial installation. Make a verified backup first.';
     ELSE
@@ -58,7 +117,39 @@ BEGIN
                    WHERE u.registration_portal<>'' AND p.id IS NULL) THEN
             RAISE EXCEPTION 'Missing parent site for at least one account';
         END IF;
-        RAISE NOTICE 'Matching migration detected. Keep ownership checks and ledgers during rollback.';
+        IF got_retirement IS NULL THEN
+            RAISE NOTICE 'Existing partner schema verified. Complete all migrations before new features are exposed.';
+        ELSE
+            IF (SELECT count(*) FROM pg_trigger WHERE tgenabled IN ('O','A') AND
+                  ((tgrelid='users'::regclass AND tgname='partner_membership_link') OR
+                   (tgrelid='api_keys'::regclass AND tgname='partner_key_link')))<>2 THEN
+                RAISE EXCEPTION 'Missing or inactive partner guard trigger';
+            END IF;
+            IF EXISTS(SELECT 1 FROM users u LEFT JOIN partner_site_memberships m ON m.member_id=u.id
+                      LEFT JOIN partner_sites p ON p.id=u.registration_portal
+                      WHERE u.registration_portal<>'' AND (m.site_id IS DISTINCT FROM u.registration_portal OR m.closed_at IS NOT NULL OR p.closed_at IS NOT NULL))
+                OR EXISTS(SELECT 1 FROM partner_site_memberships m JOIN users u ON m.member_id=u.id
+                      JOIN partner_sites p ON m.site_id=p.id WHERE
+                      (m.closed_at IS NULL AND (p.closed_at IS NOT NULL OR u.registration_portal<>m.site_id)) OR
+                      (m.closed_at IS NOT NULL AND (p.closed_at IS NULL OR u.registration_portal<>'' OR u.portal_session_version<1)))
+                OR EXISTS(SELECT 1 FROM api_keys k JOIN users u ON u.id=k.user_id
+                      LEFT JOIN partner_site_key_history h ON h.api_key_id=k.id
+                      WHERE u.registration_portal<>'' AND (h.member_id IS DISTINCT FROM u.id OR h.site_id IS DISTINCT FROM u.registration_portal))
+                OR EXISTS(SELECT 1 FROM partner_site_key_history h JOIN partner_sites p ON p.id=h.site_id JOIN api_keys k ON h.api_key_id=k.id
+                      WHERE p.closed_at IS NOT NULL AND k.deleted_at IS NULL) THEN
+                RAISE EXCEPTION 'Membership or key history failed validation';
+            END IF;
+            IF EXISTS (SELECT 1 FROM partner_notices) OR EXISTS (SELECT 1 FROM partner_sites WHERE closed_at IS NOT NULL)
+               OR EXISTS (SELECT 1 FROM users WHERE portal_session_version<>0)
+               OR EXISTS (SELECT 1 FROM partner_site_memberships WHERE closed_at IS NOT NULL) THEN
+                IF current_setting('partner.require_v1_compat', true)='on' THEN
+                    RAISE EXCEPTION 'New partner state requires v0.2.0 or later. A return to v0.1.0 is unsafe.';
+                END IF;
+                RAISE WARNING 'New data is present. Never route traffic to an older core. Roll forward.';
+            ELSE
+                RAISE NOTICE 'Migrations 254, 255 and 256 match. No closure or partner notices found.';
+            END IF;
+        END IF;
     END IF;
 END
 $check$;

@@ -2,7 +2,7 @@
 # Keep all real configuration and certificate data outside the checkout.
 services:
   sub2api:
-    image: ${SUB2_PORTALS_IMAGE:-yeclaw-portals:0.2.30-r1}
+    image: ${SUB2_PORTALS_IMAGE:-yeclaw-portals:0.2.30-r2}
     pull_policy: never
     ports: !reset []
     environment:
