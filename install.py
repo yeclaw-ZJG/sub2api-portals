@@ -13,8 +13,8 @@ import sys
 import tempfile
 
 HERE = Path(__file__).resolve().parent
-MANIFEST_SHA = "6cbc1fbb2f0b94462acfca34911897aafcc27e75cb45e05622b081d2e559d71d"
-PACKAGE = "yeclaw-portals-0.2.30-r2"
+MANIFEST_SHA = "adb4c877f9ecd8ee4d89e51c921bb3c22561aa830545dcc135ea96c1073158db"
+PACKAGE = "yeclaw-portals-0.2.32-r1"
 
 
 class Stop(Exception):
@@ -88,22 +88,15 @@ def read_if_present(path):
     return path.read_bytes() if regular(path, missing=True) else None
 
 
-def package(previous=False):
+def package():
     raw = (HERE / "manifest.json").read_bytes()
     require(sha(raw) == MANIFEST_SHA, "清单校验失败，请重新解压原始包")
     meta = json.loads(raw)
-    full = (HERE / "portals.patch").read_bytes()
-    upgrade = (HERE / "upgrade-v0.1.0.patch").read_bytes()
+    patch = (HERE / "portals.patch").read_bytes()
     require(
-        meta["id"] == PACKAGE
-        and sha(full) == meta["patch_sha256"]
-        and sha(upgrade) == meta["upgrade_sha256"],
+        meta["id"] == PACKAGE and sha(patch) == meta["patch_sha256"],
         "增量补丁不完整或已被改动",
     )
-    patch = upgrade if previous else full
-    if previous:
-        for info in meta["files"].values():
-            info["before"] = info["previous"]
     targets = {
         name for name, info in meta["files"].items() if info["before"] != info["after"]
     }
@@ -127,7 +120,7 @@ def package(previous=False):
             lines[: len(header)] == [v.encode() for v in header], f"文件头不匹配 {name}"
         )
         changes[name] = lines[len(header) :]
-    meta["baseline"] = "v0.1.0" if previous else "upstream"
+    meta["baseline"] = "upstream"
     return meta, changes
 
 
@@ -192,8 +185,6 @@ def inspect_tree(root, meta, undo):
             state[name] = "base"
         elif actual == hashes["after"]:
             state[name] = "installed"
-        elif actual == hashes["previous"]:
-            state[name] = "previous"
         else:
             errors.append(f"本地改动、文件缺失或新增文件重名  {name}")
     require(not errors, "预检未通过，未写源码\n" + "\n".join(errors))
@@ -356,7 +347,7 @@ def exclusive(root, write):
 
 
 def main():
-    parser = argparse.ArgumentParser(description="Sub2API v0.2.30 一键副站增量工具")
+    parser = argparse.ArgumentParser(description="Sub2API v0.2.32 一键副站增量工具")
     parser.add_argument("action", choices=("check", "apply", "verify", "rollback"))
     parser.add_argument(
         "--source",
@@ -390,9 +381,8 @@ def main():
         total = len(states)
         installed = matches("after")
         clean = matches("before")
-        previous = matches("previous")
         if undo:
-            if clean or previous:
+            if clean:
                 print("已是安装前源码，无需回退。")
                 return
             require(
@@ -402,8 +392,7 @@ def main():
             source = backup / "baseline"
             regular(source)
             baseline = source.read_text(encoding="ascii").strip()
-            require(baseline in ("upstream", "v0.1.0"), "备份起点不匹配")
-            meta, _ = package(baseline == "v0.1.0")
+            require(baseline == "upstream", "备份起点不匹配")
             originals = backup_data(backup, root, meta)
             for name, value in current.items():
                 require(
@@ -421,16 +410,14 @@ def main():
             return
         if installed:
             print(
-                f"已安装 v0.2.0，{total}/{total} 个目标文件全部校验通过。未重复写入。"
+                f"已安装 v0.2.32，{total}/{total} 个目标文件全部校验通过。未重复写入。"
             )
             return
         require(
-            clean or previous,
+            clean,
             "源码仅包含部分补丁，请人工核对。若由本工具中断，可先执行 rollback。",
         )
-        require(args.action != "verify", "尚未安装 v0.2.0 增量")
-        if previous:
-            meta, changes = package(True)
+        require(args.action != "verify", "尚未安装 v0.2.32 增量")
         print(f"安装起点 {meta['baseline']}，本次需更新 {len(changes)} 个文件。")
         planned = current.copy()
         for name, delta in changes.items():

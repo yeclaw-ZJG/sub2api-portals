@@ -1,8 +1,26 @@
 **源头中转 [yeclaw.cc](https://yeclaw.cc)**
 
-# 验收方法与已知边界
+# Sub2API 一键副站系统验证记录
 
-基底为官方 Sub2API v0.2.30，提交 `bbdd6de93857a7c3c1a678488f9a963ba4406896`。验证只使用合成账号、测试余额、本地数据库和回环网络。以下为 v0.2.0 功能包的独立验证结果。测试使用全新安装及从完整的 v0.1.0 源码和已有数据升级两条路径。
+2026 年 12 月 22 日 · [Sub2API v0.2.32](https://github.com/Wei-Shaw/sub2api/tree/998890b2d8841464191cea06a297b27d39adb2f6) · `998890b2d8841464191cea06a297b27d39adb2f6`
+
+使用全新官方源码、合成请求和一次性 PostgreSQL 17.12。通过 Git 匿名检出的 5,106 个文件与官方标签归档逐字节一致。旧版升级从基于 v0.2.30 的 v0.1.0、v0.2.0 分别验证。详见[安装与升级](README.md)。
+
+## 本次结果
+
+| 部分 | 验证范围 |
+| --- | --- |
+| 源码 | 修改 84 个文件，新增 52 个文件，安装后 5,158 个源码文件。逐项比对上游本次涉及的 105 个路径 |
+| 安装 | 44 项检查，覆盖预检、篡改识别、目标冲突、重复安装、中断恢复、回退、Git 正反应用以及跨版本升级。保持旧目录不变，新目录和首次安装逐文件一致 |
+| 前端 | Node.js 24、pnpm 9 锁定安装、Vue 类型检查、408 个文件的 3,519 项 Vitest、Vite 生产构建和 189 个生成文件 |
+| 后端 | Go 1.27.5。Linux amd64 嵌入式编译通过。每轮 331 个顶层定向测试，独立进程运行三轮。另用 `unit,embed` 执行全包短测，64 个包通过，47 个测试事件标记为跳过，未执行完整外部集成套件 |
+| PostgreSQL | 307 条官方迁移与 254 至 256 三条扩展迁移。两版历史库分别带 500 名会员及相关数据升级，再模拟一笔交接期写入 |
+| HTTP | 主站和两个副站共完成 296 项检查，包括注册、身份、密钥、用量、兑换、公告、关站和域名释放 |
+| 网关 | 本地 HTTPS、Caddy 和 PostgreSQL 联调，常规场景 290 项，公告及关站场景 291 项，其中有重复的基础检查 |
+| 浏览器 | Chrome 184 次布局检查和 156 项交互断言，包含三种身份、17 列 CSV、公告、品牌及关站引导。另测关站清理存储及换人登录后迟到的资料请求 |
+| 部署 | 13 项迁移预检，另有 28 项 SQL、模板、回退条件、Compose 及 Caddy 检查。四次进程重启场景验证持久化与状态更新 |
+
+本轮额外复核了组合分组无可用账号、Claude 5.6、Kimi、智谱、MiniMax、Responses 转发、Codex OAuth、用量列表分页和登录刷新。保留官方锁文件和上游迁移原文。测试仅使用本机环境，没有请求实际付费模型。
 
 ## 从解压包复测
 
@@ -31,26 +49,13 @@ python3 "$KIT/test_postgres.py" --source "$SOURCE"
 
 数据库测试要求使用普通系统账号运行。需能在 `PATH` 找到 `initdb`、`pg_ctl` 与 `createdb`。也可用 `--pg-bin` 显式指定工具所在目录。如未安装 `createdb`，可使用 Python psycopg 3。脚本自行选择回环端口，建立两个一次性集群，各自运行迁移和测试，然后关闭清理。不会读取现有主站的数据库连接。测试时关闭 Go 依赖下载，请先准备好依赖。`partnerpg` 是测试标签，不要用于正式构建。
 
-## 已验证
-
-| 范围 | 结果 |
-| --- | --- |
-| 源码与安装 | 官方源码 5,027 个文件，补丁更新 83 个、新增 52 个。完整安装后共 5,079 个文件。v0.1.0 升级更新 32 个、新增 13 个，两条路径逐文件一致。46 项安装检查覆盖冲突保护、备份、重复应用、写入中断、CRLF、两份差异的 Git 正反向校验、恢复旧版与重装 |
-| 前端 | Vue 类型检查、语言包校验、402 个文件内 3,468 项 Vitest 和生产构建通过。两份独立构建的 189 份前端资源逐个校验一致 |
-| 后端 | 10 个副站专项测试各运行三次通过。Linux amd64 嵌入式后端交叉编译通过 |
-| PostgreSQL 17.12 | 306 条官方迁移加 3 条副站迁移。验证 307 到 309 的非空升级、事务回滚、账务并发、历史欠款及极小金额 |
-| HTTP | 主站与两副站共 296 项检查，覆盖注册与身份、邮件验证、密钥、用量、兑码、授权、独立公告、关站、主站登录及域名再接入 |
-| 网关及页面 | 本地 HTTPS、Caddy、内嵌 Vue 和 PostgreSQL 联调。常规场景 284 项检查，新增场景 285 项检查，包含重复的基础检查。覆盖域名与证书、静态入口、品牌注入、访问范围和关站后的只读页面 |
-| 浏览器 | Chrome 共 184 次布局检查、156 项断言。覆盖管理员、站长与会员，包含站点接入、密钥、17 列 CSV、状态与品牌、兑换与流水、公告选取与已读、关站、引导与域名再接入 |
-| 部署材料 | 28 项检查覆盖迁移冲突、只读检查、回退条件、模板、Compose 合并及 Caddy 配置。另校验文档中 Shell 命令的语法 |
-
 测试中的用户、域名和额度均为示例。客户浏览器测试连接真实的本地应用路由，站长和副站管理接口同样使用本地数据库。主站用户列表用合成行，提交接入和结果回查走实际本机接口。主站与本功能无关的部分请求使用模拟响应，客户端模型目录使用本地模拟模型。邮件由本机模拟收件箱接收，Redis 使用内存替身，DNS 为测试解析，Caddy 使用本地测试证书。验证码桥使用离线替身验证消息来源、回调、过期和六档显示宽度。
 
 ## 本版重点复测
 
 - **独立公告**　在两个副站间切换。验证主站定向、未生效、已撤回和过期的公告不可选取，预览不发布。原文变化要重新预览。检查重复选取、编辑、独立已读、撤回、过期、账号切换和会话弹窗。模拟最后一步审计写入失败时，公告不落库。
-- **升级与关站**　先在首版迁移后的数据库写入 500 组会员、密钥和历史账务，再运行两条新迁移。模拟旧版交接期又写入一组数据，关站时一并处理。核对关站事务故障回滚、12 个并发确认只有一次提交，原本金、冻结、欠款、状态与历史记录保留。
-- **在途请求**　五轮并发关站覆盖注册、建密钥、定价、加款、核销和部分重叠的单笔与批量结算。重复运行整组数据库测试六次。检查迟到扣款归属不变且仅扣一次。
+- **升级与关站**　分别在 v0.1.0 和 v0.2.0 的数据库中写入 500 组会员、密钥和历史账务，再补齐该版本缺少的迁移。模拟旧版交接期又写入一组数据，关站时一并处理。核对关站事务故障回滚、12 个并发确认只有一次提交，原本金、冻结、欠款、状态与历史记录保留。
+- **在途请求**　五轮并发关站覆盖注册、建密钥、定价、加款、核销和部分重叠的单笔与批量结算。检查迟到扣款归属不变且仅扣一次。
 - **登录和重新接入**　核对旧会话、刷新令牌和密钥失效，原会员可在主站重新登录，原站长其他站点继续可用。原域名只显示品牌引导，登录目标不携带用户信息。单独确认后释放，再接入同名域名分配新站点编号。
 - **回退保护**　有新公告或关站等新版数据时，[预检脚本](preflight.sql) 的严格模式会拒绝回到首版。详见 [回退条件](DEPLOY.md)。源码回退不会恢复数据库。
 
@@ -70,17 +75,57 @@ python3 "$KIT/test_postgres.py" --source "$SOURCE"
 
 - 运行机没有 Docker 引擎。已用 Compose 2.40.3 校验配置，用 Caddy 2.11.9 在本机实际运行网关，未启动整套 Docker 容器。部署者还需验证实际镜像、端口、数据卷、DNS、公网证书、真实发信与外部验证服务。
 - 未调用真实模型、扣取上游费用、连接实际商店或发放正式兑换码。上线前请用自己的测试站点核对完整请求、流式返回及账务。分组、密钥、用量统计和余额的本地验证不替代真实上游验收。
-- 扩大 Go 测试范围时出现两项非副站测试失败。在同一台 Windows 主机用 Go 1.27.5 将两项测试各运行五次，原版及候选都能复现。`TestOllamaProbeCallback_StaleLongDoesNotOverrideNewShort` 两边分别失败 5 次和 5 次。`TestCommandCodeGatewayPassesThroughCatalogProtocols` 分别失败 2 次和 5 次。保留这两项上游测试及失败结果，后端扩围测试未全部通过。
+- 不同副站使用不同的 HTTPS 域名。按浏览器来源隔离登录数据，后端另行校验站点和会话归属。未验证同域名路径分站。
 
-可在官方原版和已打补丁的源码目录分别执行下列命令复核两项失败。协议目录测试的复现次数存在波动。
+## 复测完整前端和后端短测
+
+在已应用增量的源码根目录运行。请提前准备 Node.js 24、pnpm 9 和对应的 Go 依赖。先构建前端，让 `embed` 能读取生成的资源。
 
 ```sh
+set -eu
 (
-  cd "$SOURCE/backend"
-  CGO_ENABLED=0 go test -tags unit -short -count=5 \
-    -run '^(TestCommandCodeGatewayPassesThroughCatalogProtocols|TestOllamaProbeCallback_StaleLongDoesNotOverrideNewShort)$' \
-    ./internal/service
+  cd frontend
+  pnpm install --frozen-lockfile
+  pnpm exec vue-tsc --noEmit
+  pnpm exec vitest run --maxWorkers=4 --minWorkers=1
+  pnpm exec vite build
+)
+(
+  cd backend
+  CGO_ENABLED=0 go test -mod=readonly -buildvcs=false -short -timeout 12m -p 3 -tags unit,embed -count=1 ./...
 )
 ```
 
-- 当前包针对指定上游提交。未验收其他扩展的叠加安装、更高版本、外部静态前端或多套独立数据库。迁移号、文件或账务入口有冲突时先做适配和重新验证。
+## Go 测试的进程边界
+
+用同一进程连续重复三遍时，以下三项在第一次通过，随后两次失败。官方 v0.2.32 原版和三个独立补丁的结果一致。统计处理器可能命中同进程缓存，后续轮次没有得到预期的仓库调用记录。未修改这些测试或管理端缓存实现。分别启动三次独立进程时，三项均通过。
+
+- `TestAdminUsageStatsRequestTypePriority`
+- `TestDashboardModelStatsRequestTypePriority`
+- `TestDashboardTrendRequestTypePriority`
+
+可在后端目录复核。第一条命令展示上述重复运行现象，第二段为独立进程回归。请分开执行。
+
+```sh
+go test -mod=readonly -tags unit -count=3 -run '^(TestAdminUsageStatsRequestTypePriority|TestDashboardModelStatsRequestTypePriority|TestDashboardTrendRequestTypePriority)$' ./internal/handler/admin
+```
+
+```sh
+for n in 1 2 3; do
+  go test -mod=readonly -tags unit -count=1 -run '^(TestAdminUsageStatsRequestTypePriority|TestDashboardModelStatsRequestTypePriority|TestDashboardTrendRequestTypePriority)$' ./internal/handler/admin || exit 1
+done
+```
+
+旧版记录中的 `TestOllamaProbeCallback_StaleLongDoesNotOverrideNewShort` 和 `TestCommandCodeGatewayPassesThroughCatalogProtocols` 本次在官方原版及各独立补丁中分别重跑五次，均通过。
+
+## 与其他功能组合
+
+在官方源码上用 Git 分别按两个方向应用同版补丁。兑换码加缓存计费生成 5,133 个相同文件，兑换码加一键副站生成 5,166 个相同文件。两套组合分别通过类型检查、3,453 和 3,523 项前端测试、生产构建、Linux amd64 编译、三轮后端定向回归与临时数据库测试。组合安装需要用 Git 管理源码和回退。独立安装器按单一补丁验证完整文件。
+
+**缓存计费与副站不能直接叠加。** 两个方向的 `git apply --check` 都在以下文件发生冲突。请使用独立安装方案，三包合并需要另行适配。
+
+- `backend/internal/repository/usage_log_repo_dashboard.go`
+- `backend/internal/repository/usage_log_repo_stats.go`
+- `backend/internal/repository/usage_log_repo_trend.go`
+- `backend/internal/service/api_key_auth_cache_impl.go`
+- `frontend/src/views/admin/GroupsView.vue`

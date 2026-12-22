@@ -34,8 +34,32 @@ BEGIN
        OR to_regclass('payment_orders') IS NULL OR to_regclass('redeem_codes') IS NULL OR to_regclass('groups') IS NULL OR to_regclass('usage_logs') IS NULL THEN
         RAISE EXCEPTION 'Use the existing Sub2API database and its original search_path';
     END IF;
-    IF NOT EXISTS (SELECT 1 FROM schema_migrations WHERE filename='252_channel_pricing_ultrafast_multiplier.sql') THEN
-        RAISE EXCEPTION 'First establish a clean v0.2.30 database';
+    IF NOT EXISTS (
+        SELECT 1 FROM schema_migrations
+        WHERE filename='252_channel_pricing_ultrafast_multiplier.sql'
+          AND checksum='458752b3523254ee60ab4a821261ab64df9216a6f208c1960e7b816f8c7cfd1d'
+    ) THEN
+        RAISE EXCEPTION 'Expected official v0.2.30–v0.2.32 migration 252 and its exact checksum';
+    END IF;
+    IF EXISTS (SELECT 1 FROM schema_migrations WHERE filename='253_group_image_price_8k.sql') THEN
+        IF NOT EXISTS (
+            SELECT 1 FROM schema_migrations WHERE filename='253_group_image_price_8k.sql'
+              AND checksum='374502b6fb23349053fa71cb9ee73f51c6ea3f9d1544df1344cf5e374398579c'
+        ) OR NOT EXISTS (
+            SELECT 1 FROM pg_attribute
+            WHERE attrelid='groups'::regclass AND attname='image_price_8k'
+              AND NOT attisdropped AND NOT attnotnull AND attnum > 0
+              AND format_type(atttypid, atttypmod) = 'numeric(20,8)'
+        ) THEN
+            RAISE EXCEPTION 'Official 8K price migration checksum or column mismatch';
+        END IF;
+    ELSIF EXISTS (
+        SELECT 1 FROM pg_attribute WHERE attrelid='groups'::regclass
+        AND attname='image_price_8k' AND NOT attisdropped
+    ) THEN
+        RAISE EXCEPTION 'Unexpected image_price_8k column before official migration';
+    ELSE
+        RAISE NOTICE 'Official 8K price migration introduced in v0.2.31 is pending';
     END IF;
     IF EXISTS (SELECT 1 FROM schema_migrations WHERE filename ~ '^0*254[_.-]' AND filename <> migration) THEN
         RAISE EXCEPTION 'Another migration owns number 254';

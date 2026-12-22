@@ -15,7 +15,7 @@ diff --git a/backend/cmd/server/wire_gen.go b/backend/cmd/server/wire_gen.go
 diff --git a/backend/ent/migrate/schema.go b/backend/ent/migrate/schema.go
 --- a/backend/ent/migrate/schema.go
 +++ b/backend/ent/migrate/schema.go
-@@ -1812,6 +1812,8 @@
+@@ -1813,6 +1813,8 @@
  		{Name: "last_login_at", Type: field.TypeTime, Nullable: true, SchemaType: map[string]string{"postgres": "timestamptz"}},
  		{Name: "last_active_at", Type: field.TypeTime, Nullable: true, SchemaType: map[string]string{"postgres": "timestamptz"}},
  		{Name: "restrict_public_groups", Type: field.TypeBool, Default: false},
@@ -27,7 +27,7 @@ diff --git a/backend/ent/migrate/schema.go b/backend/ent/migrate/schema.go
 diff --git a/backend/ent/mutation.go b/backend/ent/mutation.go
 --- a/backend/ent/mutation.go
 +++ b/backend/ent/mutation.go
-@@ -49145,6 +49145,9 @@
+@@ -49252,6 +49252,9 @@
  	last_login_at                 *time.Time
  	last_active_at                *time.Time
  	restrict_public_groups        *bool
@@ -37,7 +37,7 @@ diff --git a/backend/ent/mutation.go b/backend/ent/mutation.go
  	balance_notify_enabled        *bool
  	balance_notify_threshold_type *string
  	balance_notify_threshold      *float64
-@@ -50106,6 +50109,98 @@
+@@ -50213,6 +50216,98 @@
  	m.restrict_public_groups = nil
  }
  
@@ -136,7 +136,7 @@ diff --git a/backend/ent/mutation.go b/backend/ent/mutation.go
  // SetBalanceNotifyEnabled sets the "balance_notify_enabled" field.
  func (m *UserMutation) SetBalanceNotifyEnabled(b bool) {
  	m.balance_notify_enabled = &b
-@@ -51132,7 +51227,7 @@
+@@ -51239,7 +51334,7 @@
  // order to get all numeric fields that were incremented/decremented, call
  // AddedFields().
  func (m *UserMutation) Fields() []string {
@@ -145,7 +145,7 @@ diff --git a/backend/ent/mutation.go b/backend/ent/mutation.go
  	if m.created_at != nil {
  		fields = append(fields, user.FieldCreatedAt)
  	}
-@@ -51189,6 +51284,12 @@
+@@ -51296,6 +51391,12 @@
  	}
  	if m.restrict_public_groups != nil {
  		fields = append(fields, user.FieldRestrictPublicGroups)
@@ -158,7 +158,7 @@ diff --git a/backend/ent/mutation.go b/backend/ent/mutation.go
  	}
  	if m.balance_notify_enabled != nil {
  		fields = append(fields, user.FieldBalanceNotifyEnabled)
-@@ -51254,6 +51355,10 @@
+@@ -51361,6 +51462,10 @@
  		return m.LastActiveAt()
  	case user.FieldRestrictPublicGroups:
  		return m.RestrictPublicGroups()
@@ -169,7 +169,7 @@ diff --git a/backend/ent/mutation.go b/backend/ent/mutation.go
  	case user.FieldBalanceNotifyEnabled:
  		return m.BalanceNotifyEnabled()
  	case user.FieldBalanceNotifyThresholdType:
-@@ -51313,6 +51418,10 @@
+@@ -51420,6 +51525,10 @@
  		return m.OldLastActiveAt(ctx)
  	case user.FieldRestrictPublicGroups:
  		return m.OldRestrictPublicGroups(ctx)
@@ -180,7 +180,7 @@ diff --git a/backend/ent/mutation.go b/backend/ent/mutation.go
  	case user.FieldBalanceNotifyEnabled:
  		return m.OldBalanceNotifyEnabled(ctx)
  	case user.FieldBalanceNotifyThresholdType:
-@@ -51467,6 +51576,20 @@
+@@ -51574,6 +51683,20 @@
  		}
  		m.SetRestrictPublicGroups(v)
  		return nil
@@ -201,7 +201,7 @@ diff --git a/backend/ent/mutation.go b/backend/ent/mutation.go
  	case user.FieldBalanceNotifyEnabled:
  		v, ok := value.(bool)
  		if !ok {
-@@ -51525,6 +51648,9 @@
+@@ -51632,6 +51755,9 @@
  	}
  	if m.addconcurrency != nil {
  		fields = append(fields, user.FieldConcurrency)
@@ -211,7 +211,7 @@ diff --git a/backend/ent/mutation.go b/backend/ent/mutation.go
  	}
  	if m.addbalance_notify_threshold != nil {
  		fields = append(fields, user.FieldBalanceNotifyThreshold)
-@@ -51549,6 +51675,8 @@
+@@ -51656,6 +51782,8 @@
  		return m.AddedFrozenBalance()
  	case user.FieldConcurrency:
  		return m.AddedConcurrency()
@@ -220,7 +220,7 @@ diff --git a/backend/ent/mutation.go b/backend/ent/mutation.go
  	case user.FieldBalanceNotifyThreshold:
  		return m.AddedBalanceNotifyThreshold()
  	case user.FieldTotalRecharged:
-@@ -51585,6 +51713,13 @@
+@@ -51692,6 +51820,13 @@
  		}
  		m.AddConcurrency(v)
  		return nil
@@ -234,7 +234,7 @@ diff --git a/backend/ent/mutation.go b/backend/ent/mutation.go
  	case user.FieldBalanceNotifyThreshold:
  		v, ok := value.(float64)
  		if !ok {
-@@ -51728,6 +51863,12 @@
+@@ -51835,6 +51970,12 @@
  		return nil
  	case user.FieldRestrictPublicGroups:
  		m.ResetRestrictPublicGroups()
@@ -1237,7 +1237,7 @@ diff --git a/backend/internal/handler/dto/types.go b/backend/internal/handler/dt
 diff --git a/backend/internal/handler/gateway_handler.go b/backend/internal/handler/gateway_handler.go
 --- a/backend/internal/handler/gateway_handler.go
 +++ b/backend/internal/handler/gateway_handler.go
-@@ -1235,6 +1235,10 @@
+@@ -1270,6 +1270,10 @@
  						zap.Bool("fallback_used", fallbackUsed),
  					)
  					if !fallbackUsed && fallbackGroupID != nil && *fallbackGroupID > 0 {
@@ -1248,7 +1248,7 @@ diff --git a/backend/internal/handler/gateway_handler.go b/backend/internal/hand
  						fallbackGroup, err := h.gatewayService.ResolveGroupByID(c.Request.Context(), *fallbackGroupID)
  						if err != nil {
  							reqLog.Warn("gateway.resolve_fallback_group_failed", zap.Int64("fallback_group_id", *fallbackGroupID), zap.Error(err))
-@@ -1891,6 +1895,13 @@
+@@ -1948,6 +1952,13 @@
  	isQuotaLimited := apiKey.Quota > 0 || apiKey.HasRateLimits()
  
  	if isQuotaLimited {
@@ -1262,7 +1262,7 @@ diff --git a/backend/internal/handler/gateway_handler.go b/backend/internal/hand
  		h.usageQuotaLimited(c, ctx, apiKey, usageData, dailyUsage, modelStats)
  		return
  	}
-@@ -1993,6 +2004,9 @@
+@@ -2050,6 +2061,9 @@
  			var rateLimits []gin.H
  			if apiKey.RateLimit5h > 0 {
  				used := rateLimitData.EffectiveUsage5h()
@@ -1272,7 +1272,7 @@ diff --git a/backend/internal/handler/gateway_handler.go b/backend/internal/hand
  				entry := gin.H{
  					"window":       "5h",
  					"limit":        apiKey.RateLimit5h,
-@@ -2007,6 +2021,9 @@
+@@ -2064,6 +2078,9 @@
  			}
  			if apiKey.RateLimit1d > 0 {
  				used := rateLimitData.EffectiveUsage1d()
@@ -1282,7 +1282,7 @@ diff --git a/backend/internal/handler/gateway_handler.go b/backend/internal/hand
  				entry := gin.H{
  					"window":       "1d",
  					"limit":        apiKey.RateLimit1d,
-@@ -2021,6 +2038,9 @@
+@@ -2078,6 +2095,9 @@
  			}
  			if apiKey.RateLimit7d > 0 {
  				used := rateLimitData.EffectiveUsage7d()
@@ -1292,7 +1292,7 @@ diff --git a/backend/internal/handler/gateway_handler.go b/backend/internal/hand
  				entry := gin.H{
  					"window":       "7d",
  					"limit":        apiKey.RateLimit7d,
-@@ -2099,6 +2119,36 @@
+@@ -2156,6 +2176,36 @@
  		return
  	}
  
@@ -2922,7 +2922,7 @@ diff --git a/backend/internal/repository/api_key_repo.go b/backend/internal/repo
  				user.FieldBalanceNotifyThresholdType,
  				user.FieldBalanceNotifyThreshold,
  				user.FieldBalanceNotifyExtraEmails,
-@@ -952,6 +982,8 @@
+@@ -953,6 +983,8 @@
  		TotpEnabledAt:              u.TotpEnabledAt,
  		BalanceNotifyEnabled:       u.BalanceNotifyEnabled,
  		RestrictPublicGroups:       u.RestrictPublicGroups,
@@ -3831,7 +3831,7 @@ diff --git a/backend/internal/repository/partner_upgrade_pg_test.go b/backend/in
 new file mode 100644
 --- /dev/null
 +++ b/backend/internal/repository/partner_upgrade_pg_test.go
-@@ -0,0 +1,118 @@
+@@ -0,0 +1,136 @@
 +//go:build partnerpg
 +
 +package repository
@@ -3856,6 +3856,11 @@ new file mode 100644
 +// A second, empty database in the disposable integration cluster exercises
 +// a real populated upgrade using the application's own migration runner.
 +func TestPartnerPopulatedUpgrade(t *testing.T) {
++	for _, prior := range []string{"v0.1.0", "v0.2.0"} {
++		t.Run(prior, func(t *testing.T) { testPartnerPopulatedUpgrade(t, prior) })
++	}
++}
++func testPartnerPopulatedUpgrade(t *testing.T, prior string) {
 +	port, err := strconv.Atoi(os.Getenv("QA_SITES_PORT"))
 +	if err != nil || port < 1024 || port > 65535 {
 +		t.Skip("use the isolated partner test cluster")
@@ -3892,15 +3897,19 @@ new file mode 100644
 +		require.Equal(t, expected, result)
 +	}
 +	old := fstest.MapFS{}
++	previous := fstest.MapFS{}
 +	names, err := fs.Glob(migrations.FS, "*.sql")
 +	require.NoError(t, err)
 +	for _, n := range names {
-+		if n == "255_partner_notices.sql" || n == "256_partner_retirement.sql" {
++		if n == "253_group_image_price_8k.sql" {
 +			continue
 +		}
 +		content, e := migrations.FS.ReadFile(n)
 +		require.NoError(t, e)
-+		old[n] = &fstest.MapFile{Data: content}
++		previous[n] = &fstest.MapFile{Data: content}
++		if n != "255_partner_notices.sql" && n != "256_partner_retirement.sql" {
++			old[n] = previous[n]
++		}
 +	}
 +	require.NoError(t, applyMigrationsFS(ctx, db, old))
 +	count("SELECT count(*) FROM schema_migrations", 307)
@@ -3920,9 +3929,18 @@ new file mode 100644
 +	exec("UPDATE users SET status='disabled',frozen_balance=1.75 WHERE id=106")
 +	exec("UPDATE users SET balance=-2.5 WHERE id=107")
 +	exec("CREATE TABLE snapshot_members AS SELECT id,balance,frozen_balance,status,password_hash,registration_portal FROM users")
++	if prior == "v0.2.0" {
++		require.NoError(t, applyMigrationsFS(ctx, db, previous))
++		count("SELECT count(*) FROM schema_migrations", 309)
++		count("SELECT count(*) FROM partner_site_memberships", 500)
++		count("SELECT count(*) FROM partner_site_key_history", 500)
++		old = previous
++	}
++	count("SELECT count(*) FROM information_schema.columns WHERE table_schema='public' AND table_name='groups' AND column_name='image_price_8k'", 0)
 +	require.NoError(t, ApplyMigrations(ctx, db))
 +	require.NoError(t, ApplyMigrations(ctx, db))
-+	count("SELECT count(*) FROM schema_migrations", 309)
++	count("SELECT count(*) FROM schema_migrations", 310)
++	count("SELECT count(*) FROM information_schema.columns WHERE table_schema='public' AND table_name='groups' AND column_name='image_price_8k' AND is_nullable='YES'", 1)
 +	count("SELECT count(*) FROM partner_site_memberships", 500)
 +	count("SELECT count(*) FROM partner_site_key_history", 500)
 +	count("SELECT count(*) FROM partner_site_charges WHERE base_cost=1 AND face_cost=1.25", 500)
@@ -3948,7 +3966,7 @@ new file mode 100644
 +	count("SELECT count(*) FROM partner_site_charges", 501)
 +	count("SELECT count(*) FROM snapshot_members s JOIN users u USING(id) WHERE (u.balance,u.frozen_balance,u.status,u.password_hash) IS DISTINCT FROM (s.balance,s.frozen_balance,s.status,s.password_hash)", 0)
 +	count("SELECT count(*) FROM partner_site_memberships WHERE closed_at IS NOT NULL", 501)
-+	t.Log("populated upgrade: 307 to 309 migrations, 500 prior members, keys and receipts, one compatible write, then closure")
++	t.Logf("populated upgrade from %s to 310 migrations, 500 prior members, keys and receipts, one compatible write, then closure", prior)
 +}
 diff --git a/backend/internal/repository/partner_usage_source.go b/backend/internal/repository/partner_usage_source.go
 new file mode 100644
@@ -5476,10 +5494,10 @@ new file mode 100644
 diff --git a/backend/internal/server/router.go b/backend/internal/server/router.go
 --- a/backend/internal/server/router.go
 +++ b/backend/internal/server/router.go
-@@ -56,6 +56,13 @@
- 	refreshFrameOrigins() // 启动时初始化
+@@ -58,6 +58,13 @@
  
  	// 应用中间件
+ 	r.Use(drain.TrackWebSocketSessions())
 +	if h := handlers.PartnerSites; h != nil {
 +		if err := h.Start(); err != nil {
 +			panic(err)
@@ -5534,8 +5552,8 @@ diff --git a/backend/internal/service/api_key_auth_cache_impl.go b/backend/inter
  	"github.com/dgraph-io/ristretto"
  )
  
--const apiKeyAuthSnapshotVersion = 28 // v28: group force_openai_ultrafast (OpenAI gateway reads it from ctx)
-+const apiKeyAuthSnapshotVersion = 73001 // include the immutable site ID
+-const apiKeyAuthSnapshotVersion = 29 // v29: group image_price_8k
++const apiKeyAuthSnapshotVersion = 73002 // immutable site ID and image_price_8k
  
  type apiKeyAuthCacheConfig struct {
  	l1Size        int
@@ -5547,7 +5565,7 @@ diff --git a/backend/internal/service/api_key_auth_cache_impl.go b/backend/inter
  			BalanceNotifyThresholdType: apiKey.User.BalanceNotifyThresholdType,
  			BalanceNotifyThreshold:     apiKey.User.BalanceNotifyThreshold,
  			BalanceNotifyExtraEmails:   apiKey.User.BalanceNotifyExtraEmails,
-@@ -474,6 +475,7 @@
+@@ -475,6 +476,7 @@
  			Username:                    snapshot.User.Username,
  			BalanceNotifyEnabled:        snapshot.User.BalanceNotifyEnabled,
  			RestrictPublicGroups:        snapshot.User.RestrictPublicGroups,
@@ -6141,7 +6159,7 @@ diff --git a/backend/internal/service/email_service.go b/backend/internal/servic
 diff --git a/backend/internal/service/gateway_scheduling.go b/backend/internal/service/gateway_scheduling.go
 --- a/backend/internal/service/gateway_scheduling.go
 +++ b/backend/internal/service/gateway_scheduling.go
-@@ -947,12 +947,20 @@
+@@ -987,12 +987,20 @@
  
  func (s *GatewayService) resolveGatewayGroup(ctx context.Context, groupID *int64) (*Group, *int64, error) {
  	if groupID == nil {
@@ -6165,7 +6183,7 @@ diff --git a/backend/internal/service/gateway_scheduling.go b/backend/internal/s
 diff --git a/backend/internal/service/gateway_usage_billing.go b/backend/internal/service/gateway_usage_billing.go
 --- a/backend/internal/service/gateway_usage_billing.go
 +++ b/backend/internal/service/gateway_usage_billing.go
-@@ -299,12 +299,20 @@
+@@ -371,12 +371,20 @@
  	}
  
  	cmd := &UsageBillingCommand{
@@ -9201,7 +9219,7 @@ diff --git a/backend/internal/web/embed_on.go b/backend/internal/web/embed_on.go
  	"github.com/Wei-Shaw/sub2api/internal/server/middleware"
  	"github.com/gin-gonic/gin"
  )
-@@ -99,6 +100,31 @@
+@@ -99,6 +100,35 @@
  			cleanPath = "index.html"
  		}
  
@@ -9221,6 +9239,10 @@ diff --git a/backend/internal/web/embed_on.go b/backend/internal/web/embed_on.go
 +				c.Abort()
 +				return
 +			}
++			if isEmbeddedAssetPath(cleanPath) && !s.fileExists(cleanPath) {
++				serveMissingAsset(c)
++				return
++			}
 +			if (path != "/logo.svg" && !strings.HasPrefix(path, "/assets/")) || !s.fileExists(cleanPath) {
 +				c.AbortWithStatus(http.StatusNotFound)
 +				return
@@ -9230,10 +9252,10 @@ diff --git a/backend/internal/web/embed_on.go b/backend/internal/web/embed_on.go
 +			c.Abort()
 +			return
 +		}
- 		// For index.html or SPA routes, serve with injected settings
- 		if cleanPath == "index.html" || !s.fileExists(cleanPath) {
+ 		// For index.html, always serve with injected settings
+ 		if cleanPath == "index.html" {
  			s.serveIndexHTML(c)
-@@ -228,12 +254,16 @@
+@@ -239,12 +269,16 @@
  func injectSiteFavicon(html, settingsJSON []byte) []byte {
  	var cfg struct {
  		SiteLogo string `json:"site_logo"`
@@ -9251,7 +9273,7 @@ diff --git a/backend/internal/web/embed_on.go b/backend/internal/web/embed_on.go
  	if logoURL == "" {
  		return html
  	}
-@@ -328,6 +358,10 @@
+@@ -339,6 +373,10 @@
  			cleanPath = "index.html"
  		}
  
@@ -9259,9 +9281,9 @@ diff --git a/backend/internal/web/embed_on.go b/backend/internal/web/embed_on.go
 +			c.AbortWithStatus(http.StatusServiceUnavailable)
 +			return
 +		}
- 		if file, err := distFS.Open(cleanPath); err == nil {
- 			_ = file.Close()
- 			// Try local override first
+ 		if cleanPath != "index.html" {
+ 			if tryServeOverrideFile(c, overrideDir, cleanPath) {
+ 				return
 diff --git a/backend/migrations/254_partner_sites.sql b/backend/migrations/254_partner_sites.sql
 new file mode 100644
 --- /dev/null
@@ -10383,7 +10405,7 @@ diff --git a/frontend/src/components/layout/AppSidebar.vue b/frontend/src/compon
  
  const route = useRoute()
  const router = useRouter()
-@@ -738,6 +747,7 @@
+@@ -745,6 +754,7 @@
      { path: '/orders', label: t('nav.myOrders'), icon: OrderListIcon, hideInSimpleMode: true, featureFlag: flagPayment },
      { path: '/redeem', label: t('nav.redeem'), icon: GiftIcon, hideInSimpleMode: true },
      { path: '/affiliate', label: t('nav.affiliate'), icon: UsersIcon, hideInSimpleMode: true, featureFlag: flagAffiliate },
@@ -10391,7 +10413,7 @@ diff --git a/frontend/src/components/layout/AppSidebar.vue b/frontend/src/compon
      { path: '/profile', label: t('nav.profile'), icon: UserIcon },
      { path: '/settings/mcp', label: t('mcp.title'), icon: MCPIcon, featureFlag: flagMCP },
      ...customMenuItemsForUser.value.map((item): NavItem => ({
-@@ -757,7 +767,11 @@
+@@ -764,7 +774,11 @@
  }
  
  // User navigation items (for regular users)
@@ -10403,8 +10425,8 @@ diff --git a/frontend/src/components/layout/AppSidebar.vue b/frontend/src/compon
 +})
  
  // Personal navigation items (for admin's "My Account" section, without Dashboard).
- // Admins access 可用渠道 from this section just like regular users — there is no
-@@ -785,6 +799,7 @@
+ // In simple mode the channel links move into the single admin menu.
+@@ -794,6 +808,7 @@
      { path: '/admin/ops', label: t('nav.ops'), icon: ChartIcon, featureFlag: flagOpsMonitoring },
      { path: '/admin/users', label: t('nav.users'), icon: UsersIcon, hideInSimpleMode: true },
      { path: '/admin/groups', label: t('nav.groups'), icon: FolderIcon },
@@ -11568,7 +11590,7 @@ diff --git a/frontend/src/i18n/locales/zh/admin/overview.ts b/frontend/src/i18n/
 diff --git a/frontend/src/main.ts b/frontend/src/main.ts
 --- a/frontend/src/main.ts
 +++ b/frontend/src/main.ts
-@@ -48,7 +48,7 @@
+@@ -65,7 +65,7 @@
    if (appStore.siteName && appStore.siteName !== 'Sub2API') {
      document.title = `${appStore.siteName} - AI API Gateway`
    }
@@ -11629,6 +11651,48 @@ diff --git a/frontend/src/router/index.ts b/frontend/src/router/index.ts
    const adminSettingsStore = useAdminSettingsStore()
    const customMenuItems = [
      ...(appStore.cachedPublicSettings?.custom_menu_items ?? []),
+diff --git a/frontend/src/stores/__tests__/auth.spec.ts b/frontend/src/stores/__tests__/auth.spec.ts
+--- a/frontend/src/stores/__tests__/auth.spec.ts
++++ b/frontend/src/stores/__tests__/auth.spec.ts
+@@ -463,6 +463,38 @@
+       }
+     })
+ 
++    it('副站关站清理存储后，迟到的会员资料不能重新写入', async () => {
++      const store = useAuthStore()
++      const member = { ...fakeUser, partner_member: true }
++      mockLogin.mockResolvedValue({ ...fakeAuthResponse, user: member })
++      await store.login({ email: member.email, password: 'example' })
++      const delayed = delayProfile()
++      const pending = store.refreshUser()
++      // A close notice clears this origin before navigating to the login page.
++      const keys = ['auth_token', 'auth_user', 'refresh_token', 'token_expires_at']
++      keys.forEach(key => localStorage.removeItem(key))
++      delayed.resolve({ data: member })
++      await expect(pending).rejects.toMatchObject({ code: 'AUTH_SESSION_CHANGED' })
++      keys.forEach(key => expect(localStorage.getItem(key)).toBeNull())
++    })
++
++    it('副站重新登录后，上一位会员的余额和身份不能覆盖当前用户', async () => {
++      const store = useAuthStore()
++      const prior = { ...fakeUser, partner_member: true, balance: 125 }
++      const current = { ...prior, id: 96, email: 'member@example.org', balance: 35 }
++      mockLogin.mockResolvedValueOnce({ ...fakeAuthResponse, user: prior })
++      await store.login({ email: prior.email, password: 'example' })
++      const delayed = delayProfile()
++      const pending = store.refreshUser()
++      mockLogin.mockResolvedValueOnce({ ...fakeAuthResponse, access_token: 'current', user: current })
++      await store.login({ email: current.email, password: 'example' })
++      delayed.resolve({ data: prior })
++      await expect(pending).rejects.toMatchObject({ code: 'AUTH_SESSION_CHANGED' })
++      expect(store.user).toEqual(current)
++      expect(JSON.parse(localStorage.getItem('auth_user')!)).toEqual(current)
++      expect(localStorage.getItem('auth_token')).toBe('current')
++    })
++
+     it('刷新用户数据并更新 localStorage', async () => {
+       mockLogin.mockResolvedValue(fakeAuthResponse)
+       const store = useAuthStore()
 diff --git a/frontend/src/stores/__tests__/partnerAnnouncements.spec.ts b/frontend/src/stores/__tests__/partnerAnnouncements.spec.ts
 new file mode 100644
 --- /dev/null
@@ -12249,7 +12313,7 @@ diff --git a/frontend/src/views/admin/GroupsView.vue b/frontend/src/views/admin/
            </template>
  
            <template #cell-id="{ value }">
-@@ -4195,6 +4209,7 @@
+@@ -4217,6 +4231,7 @@
  import { ref, reactive, computed, onMounted, onUnmounted, watch } from "vue";
  import { useI18n } from "vue-i18n";
  import { useAppStore } from "@/stores/app";
@@ -12257,7 +12321,7 @@ diff --git a/frontend/src/views/admin/GroupsView.vue b/frontend/src/views/admin/
  import { useAuthStore } from "@/stores/auth";
  import { useOnboardingStore } from "@/stores/onboarding";
  import { adminAPI } from "@/api/admin";
-@@ -4387,6 +4402,43 @@
+@@ -4409,6 +4424,43 @@
  const appStore = useAppStore();
  const authStore = useAuthStore();
  const onboardingStore = useOnboardingStore();
@@ -12301,7 +12365,7 @@ diff --git a/frontend/src/views/admin/GroupsView.vue b/frontend/src/views/admin/
  
  const ALWAYS_VISIBLE_COLUMNS = new Set(["name", "actions"]);
  // Default hidden columns (hidden on first load / after schema bumps).
-@@ -6850,7 +6902,9 @@
+@@ -6885,7 +6937,9 @@
    }
  };
  
