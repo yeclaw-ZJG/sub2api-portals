@@ -1,22 +1,23 @@
 {
-  "id": "yeclaw-portals-0.2.32-r1",
-  "version": "0.2.32",
-  "release": "v0.2.32",
-  "commit": "998890b2d8841464191cea06a297b27d39adb2f6",
+  "id": "yeclaw-portals-0.2.33-r1",
+  "version": "0.2.33",
+  "release": "v0.2.33",
+  "commit": "efc24fdc0bc22376cb0c5652960c4637269155b9",
   "guards": {
-    "backend/cmd/server/VERSION": "da7ef2c650bd6d201778dd5b825d7e98dac63ed5b00c00bf127b03a1372e99e6",
+    "backend/cmd/server/VERSION": "32184eeb4002cad5b1e85217985dcd1f1af0e3719af2958b1b712cfd8a0a2554",
     "backend/go.mod": "31fde9807b8c16cebb12887c33287b85e5dfdc3215d286d0bd4886321aa2b417",
     "backend/go.sum": "6e0d08ccab3453ef3a532b885c06a2662e7b636b04233f0d0d8583a9c4ebd9d1",
     "backend/migrations/migrations.go": "234661eba848d5af190c2f4cb4d05152db35ab1d85cecdede4d93fd7429e7b28",
     "backend/internal/repository/migrations_runner.go": "6b9593c76b507a2596fef092847283edc68dab603059a8f8ec0ac99bbcdbd0e1",
-    "frontend/package.json": "c64af681bfbd074f716e5c90cf79e4838d1c381721de5d4026681db07bf87a0c",
-    "frontend/pnpm-lock.yaml": "59b3939fbbbb024b9dc06749dc2991074ff2cc5d3dee2d475181427ac8a13d34",
+    "frontend/package.json": "f24d2c3c976470004387b92f9f5edf0b09d8e44763fca98fe6163f55ce5846ca",
+    "frontend/pnpm-lock.yaml": "a8c3efbbe49ab8204cc42d542addec3f3406007172e8a6f6451ef752ad0e8678",
     "Dockerfile": "86aad96ab4f3164cc6768d64c1d59820554305632a981ac30219a4fda9a2b81b",
     ".dockerignore": "92d7bef819acf5536be8a674776e0a5dc2659b30223cc1d29ca4e42359433c52",
     "deploy/docker-entrypoint.sh": "7d3f1f532fcdefc0f405b37fb6caafa330dfcc7c531ad8bf51fcd48dad54a0b3",
     "backend/migrations/253_group_image_price_8k.sql": "50556891b462e123d40c02d5f1cacc41de52ad07e17b1732cd8834e2b2ea5cec",
     "frontend/src/api/tokenRefresh.ts": "1cfc458fd8e4b849c8b40e67182b349b9e5e241560d250ce266bce565c0f147d",
-    "frontend/src/stores/auth.ts": "f2fe0ae2ade2cc9c0e7d9cc9555d5054845fa1f274744111ce0082912e6865ca"
+    "frontend/src/stores/auth.ts": "f2fe0ae2ade2cc9c0e7d9cc9555d5054845fa1f274744111ce0082912e6865ca",
+    "backend/migrations/254_allow_8k_image_usage.sql": "98b5ea7a0c04d0186d6969432a425321ac02dfea9d3a39584b131552f02ac968"
   },
   "files": {
     "backend/cmd/server/wire_gen.go": {
@@ -68,8 +69,8 @@
       "after": "a6ee57e4d90a3b470639c7fb5f680076ea8048080be22863a6d572a0308f379d"
     },
     "backend/internal/handler/auth_handler.go": {
-      "before": "772ca95f629cfacfd1e8f9d8f193e40257f53a4a6848917b82445a280ebdf0f4",
-      "after": "891e850ca9d9bb81f9a1e18167a14e52ddb7f94bacef673d983ddf9d4e1f00f1"
+      "before": "85aa82319cab94ff7ec64640511d76bb7c8efa334e5c0de9b7748bc9de5018ff",
+      "after": "dff9be847b441737ac82bf17f356dc55642a17e4b040ddfb0d998bc92e4079fa"
     },
     "backend/internal/handler/available_channel_handler.go": {
       "before": "edeaeb52d90f380c868f87f16cd6d0f21d4ca599df938b428d096c270498424f",
@@ -80,16 +81,16 @@
       "after": "3653ed20447a5c86e85e64c0f05036bce5340030c01706ad9b5bae53c250be1f"
     },
     "backend/internal/handler/dto/mappers.go": {
-      "before": "f408e89eace9ccec63dead8b47b0f2516b2568b66080221ef2ae25b08aa894c1",
-      "after": "c665bdbdc34cb5088d96c5b79570f60f1847506bc38dffd37a1d8e70bbdfa7b4"
+      "before": "f5d3705d1e121849b3925d1687d877a62e207002846a3fb087ec354445d7b9b3",
+      "after": "fa48d9944901e175007f473aa9329f9dc9dadf4b1182db75b50d6e8199f51696"
     },
     "backend/internal/handler/dto/types.go": {
       "before": "af8ab7e9159ea3970e25eec59b6ca8a45fcd1622cbcb09489129aefb7fac1ae5",
       "after": "a7de25ef72cec1f5a9b365b517e1284b538ce37db55220f290cd88bab5a6f911"
     },
     "backend/internal/handler/gateway_handler.go": {
-      "before": "225813ba9e56d2312a6387e3c3cbbb10bd147e9b41f90a92718df2f5a3b86ba4",
-      "after": "e6cbce5d21f899d3ea25f21adeb96b8a6567cec54d3455ed66e5d760d85ea744"
+      "before": "a4f6502ae1be12c399ff054987650962c39472366c85def169aa26ab74d79ae3",
+      "after": "de33381a13b3d5d40cd5135e8704eb915200b58e7a141c06635a240c79d3ebc5"
     },
     "backend/internal/handler/gateway_key_billing.go": {
       "before": "7db658f64babcbd1e9aeecaa4135d5cce9bca15b05ddb152d5d203491ee643f7",
@@ -118,6 +119,10 @@
     "backend/internal/handler/partner_notices.go": {
       "before": null,
       "after": "d79f9f1960b5a7cdcec7627148dc4be87f73c8c05a84daec1148942262ba564c"
+    },
+    "backend/internal/handler/partner_password_reset_test.go": {
+      "before": null,
+      "after": "7c4878762aab7ee7054244b9d55ddddea07b49c3a3e3b4ce05f377ac40186f00"
     },
     "backend/internal/handler/partner_projection.go": {
       "before": null,
@@ -177,7 +182,7 @@
     },
     "backend/internal/repository/partner_upgrade_pg_test.go": {
       "before": null,
-      "after": "51df6d896c9e4ed9f10bdb4cdbaf16ed95dffaeb77e00530f7ea15843932ca80"
+      "after": "5719f4cd83417b51b48b46ca7c9b9f5261259a93cd93f6193339586d752ab424"
     },
     "backend/internal/repository/partner_usage_source.go": {
       "before": null,
@@ -280,8 +285,8 @@
       "after": "b2aa271f0ddddd403705a16b950e707d1620ed83717563a8b3c8c76124b4c9cc"
     },
     "backend/internal/service/gateway_usage_billing.go": {
-      "before": "509f0031ccfb78e6fc98c399f990973fb08ad147faa2bdb37032e5a338b7c941",
-      "after": "ec04977b51f4302c1e3ab622bbba9c8b5a533fde5c051a581dde400bc5069313"
+      "before": "27905b57f720ebd4a6e9dd4e2607b0c40ede9ea01673db7d6d4b390675a534ef",
+      "after": "0c0437b05dbbce5a32f48c2ed72d194584ee3e0af6f980a0fbcd8eedf7d6d5eb"
     },
     "backend/internal/service/notification_email_service.go": {
       "before": "35f6c3bb427d6572fbf5f1f5989996a7380820c64d214c3b9d7bd46328e60198",
@@ -404,8 +409,8 @@
       "after": "55602120918ccaa1455d5e52971ba7ff92e89b525b2dc51d2d08f96c34cd1591"
     },
     "frontend/src/components/admin/usage/UsageTable.vue": {
-      "before": "c8b3ff9f56495af66e731f240f2fdde9ea0cf50a8da05cf1b3c871ef7f0665a6",
-      "after": "224c3c32b6ffc2861d9ec8c3929ef14f985eb3f589c7f2aa31b95c8be282c6c0"
+      "before": "d31a57ae6155a30b89b96779cc6094a76a2935418152c9134af78bc97fda11f7",
+      "after": "59e58cbecdfca89003b022acecf20abec1ba0a3bf7f799db6e601ccfdba42dd7"
     },
     "frontend/src/components/common/AnnouncementBell.vue": {
       "before": "1f162281d23d06c8f43f61508c3486156b280e4ea561630fc79a2dabc5d9a6bf",
@@ -464,12 +469,12 @@
       "after": "02d5ecb9a48f43c39ecc7c138c09c474578d689b2792a9e860760ae83d391b2c"
     },
     "frontend/src/i18n/locales/en/admin/overview.ts": {
-      "before": "f319fc62b8555b60c65d2ae03b294a2ce4bb42f503e8672f4832d3bd13416522",
-      "after": "bddc05b3f749b883fb24f8004a2bed9a1a23304bbfa3c25910a62e18103e11c4"
+      "before": "4b99387e987eab9bf7f8bb6effaf044fcac06ef73d8a997c3630be0e8a798d54",
+      "after": "ebfaf8385ba05897f76adac21ef1078f1b6c21477410407666bfa858a2f00bc0"
     },
     "frontend/src/i18n/locales/zh/admin/overview.ts": {
-      "before": "7494f1f2876fca96a8e8e1fc2079beb5f5dc8a63e34fa7a345437951a29094c1",
-      "after": "4f8c8cc93d7b9455262ea66b33f4c11d0a4b81c1306fcc563c10d8bd25ff52c1"
+      "before": "d7a7f1773fce6185d89c074b1e8cdb53dfe6093d3ba0be64ccd5e77929bd6632",
+      "after": "12a97cacc5121e0be5d2c5caa01c9eef086fd1f62aa1af5b8328ae20539bb075"
     },
     "frontend/src/main.ts": {
       "before": "a4a4915b9ed4c055fd194cddfaa7f03190e2b4124c8a820f9c30c7be96bb8f35",
@@ -516,8 +521,8 @@
       "after": "d8b89ce2b34e72546774ba7bd78227874b961212ef03bd251f2418fd0a4bea15"
     },
     "frontend/src/views/admin/GroupsView.vue": {
-      "before": "0afbd0d4bd99a21edc8572e302894034fbc1242c03ed02a1ff01535f0179aabb",
-      "after": "77bf8b2c1095beb9f1475ad029d2e3828b45ba6dc975fb1fe89a4d17670dba4b"
+      "before": "07ed55f7cef4ead8b981b762af4667572219a87a825f321b40d2c18316fcd0de",
+      "after": "19d53ff8572bbb12c3513fef680380a1cead52c6320294d4c950e78604157227"
     },
     "frontend/src/views/admin/PartnerSitesView.vue": {
       "before": null,
@@ -564,5 +569,5 @@
       "after": "76128eb9ac9c3ece11aef11906e45a35b1ed6cb2cf73b8edacb7b47fea7b9a13"
     }
   },
-  "patch_sha256": "ad46d388851bb2863b38ec32724a8fbbdb49320502d6c745f257086443655bdd"
+  "patch_sha256": "16164eea5997d41f4f99644532d4b4cd53fa22b3e48be0f0fbf21148afab7449"
 }

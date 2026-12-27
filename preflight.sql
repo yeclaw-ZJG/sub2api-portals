@@ -39,7 +39,7 @@ BEGIN
         WHERE filename='252_channel_pricing_ultrafast_multiplier.sql'
           AND checksum='458752b3523254ee60ab4a821261ab64df9216a6f208c1960e7b816f8c7cfd1d'
     ) THEN
-        RAISE EXCEPTION 'Expected official v0.2.30–v0.2.32 migration 252 and its exact checksum';
+        RAISE EXCEPTION 'Expected official v0.2.30–v0.2.33 migration 252 and its exact checksum';
     END IF;
     IF EXISTS (SELECT 1 FROM schema_migrations WHERE filename='253_group_image_price_8k.sql') THEN
         IF NOT EXISTS (
@@ -61,7 +61,29 @@ BEGIN
     ELSE
         RAISE NOTICE 'Official 8K price migration introduced in v0.2.31 is pending';
     END IF;
-    IF EXISTS (SELECT 1 FROM schema_migrations WHERE filename ~ '^0*254[_.-]' AND filename <> migration) THEN
+    IF EXISTS (SELECT 1 FROM schema_migrations WHERE filename='254_allow_8k_image_usage.sql') THEN
+        IF NOT EXISTS (
+            SELECT 1 FROM schema_migrations
+             WHERE filename='254_allow_8k_image_usage.sql' AND checksum='aa4288638694b879398387c617dda47ef85def759a94a867ef1f720a23c2d479'
+        ) OR NOT EXISTS (
+            SELECT 1 FROM schema_migrations WHERE filename='253_group_image_price_8k.sql'
+        ) THEN
+            RAISE EXCEPTION 'Official 8K usage migration checksum or prerequisite mismatch';
+        END IF;
+        IF NOT EXISTS (
+            SELECT 1 FROM pg_constraint
+             WHERE conrelid='usage_logs'::regclass AND contype='c'
+               AND conname='usage_logs_image_billing_size_check'
+               AND pg_get_constraintdef(oid) LIKE '%''8K''%'
+               AND pg_get_constraintdef(oid) LIKE '%video_count%'
+               AND pg_get_constraintdef(oid) LIKE '%billing_mode%'
+        ) THEN
+            RAISE EXCEPTION 'Official 8K usage constraint is missing or incomplete';
+        END IF;
+    ELSE
+        RAISE NOTICE 'Official 8K usage migration introduced in v0.2.33 is pending';
+    END IF;
+    IF EXISTS (SELECT 1 FROM schema_migrations WHERE filename ~ '^0*254[_.-]' AND filename NOT IN (migration, '254_allow_8k_image_usage.sql')) THEN
         RAISE EXCEPTION 'Another migration owns number 254';
     END IF;
     SELECT checksum INTO installed FROM schema_migrations WHERE filename=migration;

@@ -13,8 +13,8 @@ import sys
 import tempfile
 
 HERE = Path(__file__).resolve().parent
-MANIFEST_SHA = "adb4c877f9ecd8ee4d89e51c921bb3c22561aa830545dcc135ea96c1073158db"
-PACKAGE = "yeclaw-portals-0.2.32-r1"
+MANIFEST_SHA = "dd6e4415cfe88b4ce0807740186970abc8d108c4f83772136a69fe1bcf07cb18"
+PACKAGE = "yeclaw-portals-0.2.33-r1"
 
 
 class Stop(Exception):
@@ -169,13 +169,13 @@ def inspect_tree(root, meta, undo):
     if not undo:
         migrations = target(root, "backend/migrations/254_partner_sites.sql").parent
         reserved = {
-            254: "254_partner_sites.sql",
-            255: "255_partner_notices.sql",
-            256: "256_partner_retirement.sql",
+            254: {"254_partner_sites.sql", "254_allow_8k_image_usage.sql"},
+            255: {"255_partner_notices.sql"},
+            256: {"256_partner_retirement.sql"},
         }
         for migration in migrations.iterdir():
             match = re.match(r"^0*(254|255|256)(?:[_.-]|$)", migration.name)
-            if match and migration.name != reserved[int(match[1])]:
+            if match and migration.name not in reserved[int(match[1])]:
                 errors.append(f"迁移序号 {match[1]} 已占用  {migration.name}")
     state, data = {}, {}
     for name, hashes in meta["files"].items():
@@ -347,7 +347,7 @@ def exclusive(root, write):
 
 
 def main():
-    parser = argparse.ArgumentParser(description="Sub2API v0.2.32 一键副站增量工具")
+    parser = argparse.ArgumentParser(description="Sub2API v0.2.33 一键副站增量工具")
     parser.add_argument("action", choices=("check", "apply", "verify", "rollback"))
     parser.add_argument(
         "--source",
@@ -410,14 +410,14 @@ def main():
             return
         if installed:
             print(
-                f"已安装 v0.2.32，{total}/{total} 个目标文件全部校验通过。未重复写入。"
+                f"已安装 v0.2.33，{total}/{total} 个目标文件全部校验通过。未重复写入。"
             )
             return
         require(
             clean,
             "源码仅包含部分补丁，请人工核对。若由本工具中断，可先执行 rollback。",
         )
-        require(args.action != "verify", "尚未安装 v0.2.32 增量")
+        require(args.action != "verify", "尚未安装 v0.2.33 增量")
         print(f"安装起点 {meta['baseline']}，本次需更新 {len(changes)} 个文件。")
         planned = current.copy()
         for name, delta in changes.items():

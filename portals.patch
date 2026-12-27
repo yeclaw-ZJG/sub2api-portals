@@ -1046,7 +1046,7 @@ diff --git a/backend/internal/handler/api_key_handler.go b/backend/internal/hand
 diff --git a/backend/internal/handler/auth_handler.go b/backend/internal/handler/auth_handler.go
 --- a/backend/internal/handler/auth_handler.go
 +++ b/backend/internal/handler/auth_handler.go
-@@ -8,6 +8,7 @@
+@@ -7,6 +7,7 @@
  
  	"github.com/Wei-Shaw/sub2api/internal/config"
  	"github.com/Wei-Shaw/sub2api/internal/handler/dto"
@@ -1054,7 +1054,7 @@ diff --git a/backend/internal/handler/auth_handler.go b/backend/internal/handler
  	infraerrors "github.com/Wei-Shaw/sub2api/internal/pkg/errors"
  	"github.com/Wei-Shaw/sub2api/internal/pkg/ip"
  	"github.com/Wei-Shaw/sub2api/internal/pkg/response"
-@@ -121,6 +122,10 @@
+@@ -120,6 +121,10 @@
  		return
  	}
  
@@ -1065,7 +1065,7 @@ diff --git a/backend/internal/handler/auth_handler.go b/backend/internal/handler
  	tokenPair, err := authService.GenerateTokenPair(c.Request.Context(), user, "")
  	if err != nil {
  		slog.Error("failed to generate token pair", "error", err, "user_id", user.ID)
-@@ -133,7 +138,7 @@
+@@ -132,7 +137,7 @@
  		response.Success(c, AuthResponse{
  			AccessToken: token,
  			TokenType:   "Bearer",
@@ -1074,7 +1074,7 @@ diff --git a/backend/internal/handler/auth_handler.go b/backend/internal/handler
  		})
  		return
  	}
-@@ -142,7 +147,7 @@
+@@ -141,7 +146,7 @@
  		RefreshToken: tokenPair.RefreshToken,
  		ExpiresIn:    tokenPair.ExpiresIn,
  		TokenType:    "Bearer",
@@ -1083,7 +1083,7 @@ diff --git a/backend/internal/handler/auth_handler.go b/backend/internal/handler
  	})
  }
  
-@@ -450,8 +455,16 @@
+@@ -449,8 +454,16 @@
  		runMode = h.cfg.RunMode
  	}
  
@@ -1101,16 +1101,31 @@ diff --git a/backend/internal/handler/auth_handler.go b/backend/internal/handler
  		RunMode:             runMode,
  	})
  }
-@@ -615,6 +628,9 @@
+@@ -613,7 +626,7 @@
+ 		return
  	}
  
- 	frontendBaseURL := strings.TrimSpace(h.settingSvc.GetFrontendURL(c.Request.Context()))
-+	if p := brandportal.FromContext(c.Request.Context()); p != nil {
-+		frontendBaseURL = p.FrontendURL
-+	}
+-	frontendBaseURL := h.settingSvc.ResolvePasswordResetFrontendURL(c.Request.Context(), c.GetHeader("Origin"))
++	frontendBaseURL := h.passwordResetBaseURL(c.Request.Context(), c.GetHeader("Origin"))
  	if frontendBaseURL == "" {
  		slog.Error("frontend_url not configured in settings or config; cannot build password reset link")
  		response.InternalError(c, "Password reset is not configured")
+@@ -630,6 +643,15 @@
+ 	response.Success(c, ForgotPasswordResponse{
+ 		Message: "If your email is registered, you will receive a password reset link shortly.",
+ 	})
++}
++
++// A partner site is pinned by the host registry. An Origin from another
++// frontend, even one allowed on the main site, cannot select its reset link.
++func (h *AuthHandler) passwordResetBaseURL(ctx context.Context, origin string) string {
++	if p := brandportal.FromContext(ctx); p != nil {
++		return p.FrontendURL
++	}
++	return h.settingSvc.ResolvePasswordResetFrontendURL(ctx, origin)
+ }
+ 
+ // ResetPasswordRequest 重置密码请求
 diff --git a/backend/internal/handler/available_channel_handler.go b/backend/internal/handler/available_channel_handler.go
 --- a/backend/internal/handler/available_channel_handler.go
 +++ b/backend/internal/handler/available_channel_handler.go
@@ -1237,7 +1252,7 @@ diff --git a/backend/internal/handler/dto/types.go b/backend/internal/handler/dt
 diff --git a/backend/internal/handler/gateway_handler.go b/backend/internal/handler/gateway_handler.go
 --- a/backend/internal/handler/gateway_handler.go
 +++ b/backend/internal/handler/gateway_handler.go
-@@ -1270,6 +1270,10 @@
+@@ -1281,6 +1281,10 @@
  						zap.Bool("fallback_used", fallbackUsed),
  					)
  					if !fallbackUsed && fallbackGroupID != nil && *fallbackGroupID > 0 {
@@ -1248,7 +1263,7 @@ diff --git a/backend/internal/handler/gateway_handler.go b/backend/internal/hand
  						fallbackGroup, err := h.gatewayService.ResolveGroupByID(c.Request.Context(), *fallbackGroupID)
  						if err != nil {
  							reqLog.Warn("gateway.resolve_fallback_group_failed", zap.Int64("fallback_group_id", *fallbackGroupID), zap.Error(err))
-@@ -1948,6 +1952,13 @@
+@@ -1962,6 +1966,13 @@
  	isQuotaLimited := apiKey.Quota > 0 || apiKey.HasRateLimits()
  
  	if isQuotaLimited {
@@ -1262,7 +1277,7 @@ diff --git a/backend/internal/handler/gateway_handler.go b/backend/internal/hand
  		h.usageQuotaLimited(c, ctx, apiKey, usageData, dailyUsage, modelStats)
  		return
  	}
-@@ -2050,6 +2061,9 @@
+@@ -2064,6 +2075,9 @@
  			var rateLimits []gin.H
  			if apiKey.RateLimit5h > 0 {
  				used := rateLimitData.EffectiveUsage5h()
@@ -1272,7 +1287,7 @@ diff --git a/backend/internal/handler/gateway_handler.go b/backend/internal/hand
  				entry := gin.H{
  					"window":       "5h",
  					"limit":        apiKey.RateLimit5h,
-@@ -2064,6 +2078,9 @@
+@@ -2078,6 +2092,9 @@
  			}
  			if apiKey.RateLimit1d > 0 {
  				used := rateLimitData.EffectiveUsage1d()
@@ -1282,7 +1297,7 @@ diff --git a/backend/internal/handler/gateway_handler.go b/backend/internal/hand
  				entry := gin.H{
  					"window":       "1d",
  					"limit":        apiKey.RateLimit1d,
-@@ -2078,6 +2095,9 @@
+@@ -2092,6 +2109,9 @@
  			}
  			if apiKey.RateLimit7d > 0 {
  				used := rateLimitData.EffectiveUsage7d()
@@ -1292,7 +1307,7 @@ diff --git a/backend/internal/handler/gateway_handler.go b/backend/internal/hand
  				entry := gin.H{
  					"window":       "7d",
  					"limit":        apiKey.RateLimit7d,
-@@ -2156,6 +2176,36 @@
+@@ -2170,6 +2190,36 @@
  		return
  	}
  
@@ -1873,6 +1888,42 @@ new file mode 100644
 +	if !response.ErrorFrom(c, err) {
 +		response.Success(c, gin.H{"withdrawn": true})
 +	}
++}
+diff --git a/backend/internal/handler/partner_password_reset_test.go b/backend/internal/handler/partner_password_reset_test.go
+new file mode 100644
+--- /dev/null
++++ b/backend/internal/handler/partner_password_reset_test.go
+@@ -0,0 +1,31 @@
++package handler
++
++import (
++	"context"
++	"testing"
++
++	"github.com/Wei-Shaw/sub2api/internal/config"
++	"github.com/Wei-Shaw/sub2api/internal/pkg/brandportal"
++	"github.com/Wei-Shaw/sub2api/internal/service"
++	"github.com/stretchr/testify/require"
++)
++
++func TestPartnerPasswordResetBaseURL(t *testing.T) {
++	cfg := &config.Config{}
++	cfg.Server.FrontendURL = "https://main.example.org/"
++	cfg.Server.FrontendURLAllowlist = []string{"https://app.example.org/support"}
++	h := &AuthHandler{settingSvc: service.NewSettingService(nil, cfg)}
++	ctx := context.Background()
++	require.Equal(t, "https://main.example.org", h.passwordResetBaseURL(ctx, ""))
++	require.Equal(t, "https://app.example.org/support", h.passwordResetBaseURL(ctx, "https://app.example.org"))
++	require.Equal(t, "https://main.example.org", h.passwordResetBaseURL(ctx, "https://other.example.org"))
++	for _, host := range []string{"one.example.org", "two.example.org"} {
++		base := "https://" + host
++		site := brandportal.WithContext(ctx, &brandportal.Portal{FrontendURL: base})
++		for _, origin := range []string{"", base, "https://app.example.org", "https://other.example.org"} {
++			require.Equal(t, base, h.passwordResetBaseURL(site, origin))
++		}
++	}
++	empty := brandportal.WithContext(ctx, &brandportal.Portal{})
++	require.Empty(t, h.passwordResetBaseURL(empty, "https://app.example.org"))
 +}
 diff --git a/backend/internal/handler/partner_projection.go b/backend/internal/handler/partner_projection.go
 new file mode 100644
@@ -3831,7 +3882,7 @@ diff --git a/backend/internal/repository/partner_upgrade_pg_test.go b/backend/in
 new file mode 100644
 --- /dev/null
 +++ b/backend/internal/repository/partner_upgrade_pg_test.go
-@@ -0,0 +1,136 @@
+@@ -0,0 +1,150 @@
 +//go:build partnerpg
 +
 +package repository
@@ -3856,7 +3907,7 @@ new file mode 100644
 +// A second, empty database in the disposable integration cluster exercises
 +// a real populated upgrade using the application's own migration runner.
 +func TestPartnerPopulatedUpgrade(t *testing.T) {
-+	for _, prior := range []string{"v0.1.0", "v0.2.0"} {
++	for _, prior := range []string{"v0.1.0", "v0.2.0", "v0.2.32"} {
 +		t.Run(prior, func(t *testing.T) { testPartnerPopulatedUpgrade(t, prior) })
 +	}
 +}
@@ -3901,7 +3952,7 @@ new file mode 100644
 +	names, err := fs.Glob(migrations.FS, "*.sql")
 +	require.NoError(t, err)
 +	for _, n := range names {
-+		if n == "253_group_image_price_8k.sql" {
++		if n == "253_group_image_price_8k.sql" || n == "254_allow_8k_image_usage.sql" {
 +			continue
 +		}
 +		content, e := migrations.FS.ReadFile(n)
@@ -3929,7 +3980,7 @@ new file mode 100644
 +	exec("UPDATE users SET status='disabled',frozen_balance=1.75 WHERE id=106")
 +	exec("UPDATE users SET balance=-2.5 WHERE id=107")
 +	exec("CREATE TABLE snapshot_members AS SELECT id,balance,frozen_balance,status,password_hash,registration_portal FROM users")
-+	if prior == "v0.2.0" {
++	if prior == "v0.2.0" || prior == "v0.2.32" {
 +		require.NoError(t, applyMigrationsFS(ctx, db, previous))
 +		count("SELECT count(*) FROM schema_migrations", 309)
 +		count("SELECT count(*) FROM partner_site_memberships", 500)
@@ -3937,9 +3988,23 @@ new file mode 100644
 +		old = previous
 +	}
 +	count("SELECT count(*) FROM information_schema.columns WHERE table_schema='public' AND table_name='groups' AND column_name='image_price_8k'", 0)
++	if prior == "v0.2.32" {
++		const pricing = "253_group_image_price_8k.sql"
++		b, err := migrations.FS.ReadFile(pricing)
++		require.NoError(t, err)
++		previous[pricing] = &fstest.MapFile{Data: b}
++		require.NoError(t, applyMigrationsFS(ctx, db, previous))
++		count("SELECT count(*) FROM schema_migrations", 310)
++		exec("INSERT INTO groups(name,image_price_8k,search_price_per_1k) VALUES('old tier',0.125,0.75)")
++	}
 +	require.NoError(t, ApplyMigrations(ctx, db))
 +	require.NoError(t, ApplyMigrations(ctx, db))
-+	count("SELECT count(*) FROM schema_migrations", 310)
++	count("SELECT count(*) FROM schema_migrations", 311)
++	count("SELECT count(*) FROM schema_migrations WHERE filename IN ('254_partner_sites.sql','254_allow_8k_image_usage.sql')", 2)
++	count("SELECT count(*) FROM pg_constraint WHERE conrelid='usage_logs'::regclass AND conname='usage_logs_image_billing_size_check' AND pg_get_constraintdef(oid) LIKE '%''8K''%'", 1)
++	if prior == "v0.2.32" {
++		count("SELECT count(*) FROM groups WHERE name='old tier' AND image_price_8k=0.125 AND search_price_per_1k=0.75", 1)
++	}
 +	count("SELECT count(*) FROM information_schema.columns WHERE table_schema='public' AND table_name='groups' AND column_name='image_price_8k' AND is_nullable='YES'", 1)
 +	count("SELECT count(*) FROM partner_site_memberships", 500)
 +	count("SELECT count(*) FROM partner_site_key_history", 500)
@@ -3966,7 +4031,7 @@ new file mode 100644
 +	count("SELECT count(*) FROM partner_site_charges", 501)
 +	count("SELECT count(*) FROM snapshot_members s JOIN users u USING(id) WHERE (u.balance,u.frozen_balance,u.status,u.password_hash) IS DISTINCT FROM (s.balance,s.frozen_balance,s.status,s.password_hash)", 0)
 +	count("SELECT count(*) FROM partner_site_memberships WHERE closed_at IS NOT NULL", 501)
-+	t.Logf("populated upgrade from %s to 310 migrations, 500 prior members, keys and receipts, one compatible write, then closure", prior)
++	t.Logf("populated upgrade from %s to 311 migrations, 500 prior members, keys and receipts, one compatible write, then closure", prior)
 +}
 diff --git a/backend/internal/repository/partner_usage_source.go b/backend/internal/repository/partner_usage_source.go
 new file mode 100644
