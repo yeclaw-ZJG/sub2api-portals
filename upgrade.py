@@ -14,9 +14,10 @@ BASELINES = {
     "183679f9d20e060ef5f4fe08e327effb1cd67274b8eebcd522a4bb25064cddfb": "v0.1.0",
     "98f04df22b0e1af58811ee785d46f78a365aba673437878dfb9e4cd5643c43f9": "v0.2.0",
     "3f924737265d96ed247dd27b25fd6f072db15f67b5b7cf8dc24805f065e37932": "v0.2.32",
+    "aff9636916f045e0b620deb28680243fa8325f68de03ca10e753f17b7b989308": "v0.2.33",
 }
-FRESH = "a992eb3766fafd66b40c10180a54b8f811c4c1a08a10eef53d219561d483f9e6"
-INSTALLED = "aff9636916f045e0b620deb28680243fa8325f68de03ca10e753f17b7b989308"
+FRESH = "6e68a0a0f6d147f87be623e785f5d144b2624a16c273088601658ac143bbfaac"
+INSTALLED = "b61b34c2583db0487d5fd6540d424485aff2d15d0970554438610cf10c95eb27"
 IGNORED = {".git", "frontend/node_modules", "backend/internal/web/dist"}
 
 
@@ -65,7 +66,7 @@ def signature(tree):
 
 def main():
     parser = argparse.ArgumentParser(
-        description="校验 v0.2.30 或 v0.2.32 的旧扩展并在独立的 v0.2.33 源码副本上安装"
+        description="校验 v0.2.30、v0.2.32 或 v0.2.33 的旧扩展并在独立的 v0.2.34 源码副本上安装"
     )
     parser.add_argument("action", choices=("check", "apply"))
     parser.add_argument(
@@ -75,7 +76,7 @@ def main():
         help="使用 LF 换行的完整旧源码副本，只读",
     )
     parser.add_argument(
-        "--source", type=Path, required=True, help="独立的官方 v0.2.33 源码副本"
+        "--source", type=Path, required=True, help="独立的官方 v0.2.34 源码副本"
     )
     args = parser.parse_args()
     for path in (args.source, args.old_source):
@@ -94,7 +95,7 @@ def main():
     )
     require(
         signature(target) in (FRESH, INSTALLED),
-        "新目录须为官方 v0.2.33 原始源码或本版完整安装结果。请核对文件和换行。",
+        "新目录须为官方 v0.2.34 原始源码或本版完整安装结果。请核对文件和换行。",
     )
     print(f"旧版 {release} 已核对。旧目录保持只读。", flush=True)
     command = [sys.executable, str(HERE / "install.py")]

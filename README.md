@@ -2,13 +2,13 @@
 
 # Sub2API 一键副站系统
 
-[下载独立 ZIP](https://github.com/yeclaw-ZJG/sub2api-portals/releases/download/v0.2.33/sub2api-portals-v0.2.33.zip) · [SHA-256](https://github.com/yeclaw-ZJG/sub2api-portals/releases/download/v0.2.33/sub2api-portals-v0.2.33.zip.sha256) · [发布记录](https://github.com/yeclaw-ZJG/sub2api-portals/releases/tag/v0.2.33)
+[下载独立 ZIP](https://github.com/yeclaw-ZJG/sub2api-portals/releases/download/v0.2.34/sub2api-portals-v0.2.34.zip) · [SHA-256](https://github.com/yeclaw-ZJG/sub2api-portals/releases/download/v0.2.34/sub2api-portals-v0.2.34.zip.sha256) · [发布记录](https://github.com/yeclaw-ZJG/sub2api-portals/releases/tag/v0.2.34)
 
 让已有主站的普通用户用自己的域名经营 API 副站。管理员首次部署扩展后，可以在「副站管理」填写域名和站长邮箱，也可以从「用户管理」直接为已有用户接入新站。站长登录主站，在「我的副站」管理品牌、分组、售价和资金。客户使用自己的副站域名注册、创建密钥、查看用量和兑换余额。
 
-**独立功能包 v0.2.33**，适配 [Sub2API v0.2.33](https://github.com/Wei-Shaw/sub2api/tree/efc24fdc0bc22376cb0c5652960c4637269155b9) 标准模式。主副站共用原版 Vue 页面和单个嵌入式后端。管理员只需部署一次，后续在主站管理页面接入新域名。
+**独立功能包 v0.2.34**，适配 [Sub2API v0.2.34](https://github.com/Wei-Shaw/sub2api/tree/73c6954c498473e98a166d2143d5653dae8458d3) 标准模式。主副站共用原版 Vue 页面和单个嵌入式后端。管理员只需部署一次，后续在主站管理页面接入新域名。
 
-支持从 v0.1.0、v0.2.0 和 v0.2.32 升级。主站找回密码支持官方前端域名白名单，副站重置链接固定使用本站绑定的前端地址。保留副站分组、会员、账务、公告和关站引导。预检按完整文件名区分两份 254 号迁移。
+支持从 v0.1.0、v0.2.0、v0.2.32 和 v0.2.33 升级。副站公告与官方告警静默分别使用同编号的 255 号迁移。按完整文件名登记，保留已有公告、已读状态、会员与账务。同步新版调度和管理端用量表格。
 
 [部署与回退](DEPLOY.md) · [资金结算和对账](ACCOUNTING.md) · [验证方法及边界](VALIDATION.md) · [来源与许可](NOTICE.md)
 
@@ -59,17 +59,17 @@
 
 ## 下载与试装
 
-下载上方独立 ZIP 和同名校验文件，使用 `sha256sum -c sub2api-portals-v0.2.33.zip.sha256` 校验后解压。发布校验值只对应 Release 附件。请使用 Python 3.9 或更高版本和 Git。
+下载上方独立 ZIP 和同名校验文件，使用 `sha256sum -c sub2api-portals-v0.2.34.zip.sha256` 校验后解压。发布校验值只对应 Release 附件。请使用 Python 3.9 或更高版本和 Git。
 
 **首次安装**可在安装包解压目录执行下列命令。请使用独立源码目录，保留 LF 换行。安装脚本只处理源码，不连接数据库或启动服务。
 
 ```sh
 set -eu
 sha256sum -c SHA256SUMS
-git -c core.autocrlf=false clone --depth 1 --branch v0.2.33 \
-  https://github.com/Wei-Shaw/sub2api.git ../sub2api-v0.2.33
-SOURCE="$(cd ../sub2api-v0.2.33 && pwd)"
-test "$(git -C "$SOURCE" rev-parse HEAD)" = efc24fdc0bc22376cb0c5652960c4637269155b9
+git -c core.autocrlf=false clone --depth 1 --branch v0.2.34 \
+  https://github.com/Wei-Shaw/sub2api.git ../sub2api-v0.2.34
+SOURCE="$(cd ../sub2api-v0.2.34 && pwd)"
+test "$(git -C "$SOURCE" rev-parse HEAD)" = 73c6954c498473e98a166d2143d5653dae8458d3
 python3 install.py check --source "$SOURCE"
 python3 install.py apply --source "$SOURCE"
 python3 install.py verify --source "$SOURCE"
@@ -77,18 +77,18 @@ python3 install.py verify --source "$SOURCE"
 
 ## 从已发布版本升级
 
-可从 **v0.2.32** 直接升级，也支持基于官方 v0.2.30 的 v0.1.0、v0.2.0。v0.1.0 已有迁移 254，升级时会补齐 255 和 256。v0.2.0 已含这三份迁移，不重做已登记的迁移。请在新版本接管并且旧请求排空后开放公告、关站和域名释放操作。
+可从 **v0.2.32 或 v0.2.33** 直接升级，也支持基于官方 v0.2.30 的 v0.1.0、v0.2.0。v0.1.0 已有迁移 254，升级时会补齐 255 和 256。v0.2.0 已含这三份迁移，不重做已登记的迁移。请在新版本接管并且旧请求排空后开放公告、关站和域名释放操作。
 
-请准备三个互不嵌套的目录，分别存放解压后的新功能包、已安装旧版的完整源码和全新官方 v0.2.33 源码。在新功能包目录运行。将 `OLD` 改成旧源码副本的路径，`NEXT` 指向尚未使用的目录。
+请准备三个互不嵌套的目录，分别存放解压后的新功能包、已安装旧版的完整源码和全新官方 v0.2.34 源码。在新功能包目录运行。将 `OLD` 改成旧源码副本的路径，`NEXT` 指向尚未使用的目录。
 
 ```sh
 set -eu
 sha256sum -c SHA256SUMS
 OLD=/opt/build/sub2api-portals-old
-NEXT=/opt/build/sub2api-portals-v0.2.33
-git -c core.autocrlf=false clone --depth 1 --branch v0.2.33 \
+NEXT=/opt/build/sub2api-portals-v0.2.34
+git -c core.autocrlf=false clone --depth 1 --branch v0.2.34 \
   https://github.com/Wei-Shaw/sub2api.git "$NEXT"
-test "$(git -C "$NEXT" rev-parse HEAD)" = efc24fdc0bc22376cb0c5652960c4637269155b9
+test "$(git -C "$NEXT" rev-parse HEAD)" = 73c6954c498473e98a166d2143d5653dae8458d3
 python3 upgrade.py check --old-source "$OLD" --source "$NEXT"
 python3 upgrade.py apply --old-source "$OLD" --source "$NEXT"
 python3 install.py verify --source "$NEXT"
@@ -96,11 +96,11 @@ python3 install.py verify --source "$NEXT"
 
 `upgrade.py` 只读核对旧源码，按完整文件清单验证新目录，并在其中执行安装。两侧源码使用 LF 换行，校验排除 `.git`、`frontend/node_modules` 和 `backend/internal/web/dist`。请单独保留现有配置和数据。含其他二开、生成文件或自定义改动时，在独立分支合并并重新测试。只有运行镜像的站点可在全新源码上按首次安装构建，在隔离库演练原数据库升级。
 
-执行 `KIT="$PWD"` 和 `SOURCE="$NEXT"` 后，使用这个已安装的源码目录构建并验收，不必再克隆。从 [部署指南](DEPLOY.md) 第 2 节继续。`install.py rollback` 仅撤销新目录内的增量，恢复官方 v0.2.33 源码。它不会恢复旧服务、撤销迁移或回退账务。
+执行 `KIT="$PWD"` 和 `SOURCE="$NEXT"` 后，使用这个已安装的源码目录构建并验收，不必再克隆。从 [部署指南](DEPLOY.md) 第 2 节继续。`install.py rollback` 仅撤销新目录内的增量，恢复官方 v0.2.34 源码。它不会恢复旧服务、撤销迁移或回退账务。
 
 数据库要求 PostgreSQL 14 或更新版本。发生公告、关站或会话迁移后，禁止将不兼容这些数据的旧核心接回流量。
 
-**组合限制**　缓存计费与一键副站在 5 个文件上存在冲突，涉及用量汇总、趋势、API 密钥缓存和分组管理。请勿将这两个包直接叠加，三包组合也未通过验收。两个已验证的组合均从官方 v0.2.33 干净 Git 分支开始，分别为「兑换码 + 缓存计费」和「兑换码 + 一键副站」。 副站与兑换码组合使用时，会员仅能兑换普通正额单次余额码。请按[兑换码说明](https://github.com/yeclaw-ZJG/sub2api-redeem/tree/v0.2.33#可选组合安装)操作。
+**组合限制**　缓存计费与一键副站在 5 个文件上存在冲突，涉及用量汇总、趋势、API 密钥缓存和分组管理。请勿将这两个包直接叠加，三包组合也未通过验收。两个已验证的组合均从官方 v0.2.34 干净 Git 分支开始，分别为「兑换码 + 缓存计费」和「兑换码 + 一键副站」。 副站与兑换码组合使用时，会员仅能兑换普通正额单次余额码。请按[兑换码说明](https://github.com/yeclaw-ZJG/sub2api-redeem/tree/v0.2.34#可选组合安装)操作。
 
 首次启动扩展版后端会执行数据库迁移，即使没有启用副站。**启动前请完成备份、恢复演练和 [迁移预检](preflight.sql)。** 部署、网关和停用步骤见 [部署指南](DEPLOY.md)。有真实副站用户后，停用功能时要保留账号归属检查和资金流水。
 
@@ -108,7 +108,7 @@ python3 install.py verify --source "$NEXT"
 
 | 文件 | 用途 |
 | --- | --- |
-| `portals.patch`、`upgrade.py` | 官方 v0.2.33 源码差异与跨版本校验工具 |
+| `portals.patch`、`upgrade.py` | 官方 v0.2.34 源码差异与跨版本校验工具 |
 | `manifest.json`、`install.py` | 起点识别、逐文件校验、安装与源码回退 |
 | `compose.portals.yaml`、`Caddyfile` | 合并官方 Compose 配置、接入域名和证书的占位模板 |
 | `partner-sites.example.json` | 示例入口配置，使用前替换为自己的地址 |

@@ -1,10 +1,10 @@
 {
-  "id": "yeclaw-portals-0.2.33-r1",
-  "version": "0.2.33",
-  "release": "v0.2.33",
-  "commit": "efc24fdc0bc22376cb0c5652960c4637269155b9",
+  "id": "yeclaw-portals-0.2.34-r1",
+  "version": "0.2.34",
+  "release": "v0.2.34",
+  "commit": "73c6954c498473e98a166d2143d5653dae8458d3",
   "guards": {
-    "backend/cmd/server/VERSION": "32184eeb4002cad5b1e85217985dcd1f1af0e3719af2958b1b712cfd8a0a2554",
+    "backend/cmd/server/VERSION": "99652c7258cbcff31de3d74dd4e718c4c389d3f85fba120543be007d1bc473f8",
     "backend/go.mod": "31fde9807b8c16cebb12887c33287b85e5dfdc3215d286d0bd4886321aa2b417",
     "backend/go.sum": "6e0d08ccab3453ef3a532b885c06a2662e7b636b04233f0d0d8583a9c4ebd9d1",
     "backend/migrations/migrations.go": "234661eba848d5af190c2f4cb4d05152db35ab1d85cecdede4d93fd7429e7b28",
@@ -17,7 +17,8 @@
     "backend/migrations/253_group_image_price_8k.sql": "50556891b462e123d40c02d5f1cacc41de52ad07e17b1732cd8834e2b2ea5cec",
     "frontend/src/api/tokenRefresh.ts": "1cfc458fd8e4b849c8b40e67182b349b9e5e241560d250ce266bce565c0f147d",
     "frontend/src/stores/auth.ts": "f2fe0ae2ade2cc9c0e7d9cc9555d5054845fa1f274744111ce0082912e6865ca",
-    "backend/migrations/254_allow_8k_image_usage.sql": "98b5ea7a0c04d0186d6969432a425321ac02dfea9d3a39584b131552f02ac968"
+    "backend/migrations/254_allow_8k_image_usage.sql": "98b5ea7a0c04d0186d6969432a425321ac02dfea9d3a39584b131552f02ac968",
+    "backend/migrations/255_recreate_ops_alert_silences.sql": "e19bd2e9ad3c46f965767cd5b34bfbbe01c46994da5213dcffd018b93ef5ed29"
   },
   "files": {
     "backend/cmd/server/wire_gen.go": {
@@ -89,8 +90,8 @@
       "after": "a7de25ef72cec1f5a9b365b517e1284b538ce37db55220f290cd88bab5a6f911"
     },
     "backend/internal/handler/gateway_handler.go": {
-      "before": "a4f6502ae1be12c399ff054987650962c39472366c85def169aa26ab74d79ae3",
-      "after": "de33381a13b3d5d40cd5135e8704eb915200b58e7a141c06635a240c79d3ebc5"
+      "before": "3ba5d0ceda533efb12229a3d7bb7d2ebeca140fa9105c34fbf1928bdd6a38266",
+      "after": "587ab9843e4473ae98a13db5f6d43c747e575fb68f926be1e062469aa3e858ec"
     },
     "backend/internal/handler/gateway_key_billing.go": {
       "before": "7db658f64babcbd1e9aeecaa4135d5cce9bca15b05ddb152d5d203491ee643f7",
@@ -182,7 +183,7 @@
     },
     "backend/internal/repository/partner_upgrade_pg_test.go": {
       "before": null,
-      "after": "5719f4cd83417b51b48b46ca7c9b9f5261259a93cd93f6193339586d752ab424"
+      "after": "af31e0c6cfe83dd4e6b0d5c29d2f3522fa2ee80a133fe33f013276a9a65f598f"
     },
     "backend/internal/repository/partner_usage_source.go": {
       "before": null,
@@ -281,8 +282,8 @@
       "after": "6b47544c95f1578bc5f7bf73537b18744b6e658801f6afe6761f5aa583c39ad8"
     },
     "backend/internal/service/gateway_scheduling.go": {
-      "before": "03ea0a8d5059debcb2f7e2d7d28406577f37f161fddcce92339db616af296b0e",
-      "after": "b2aa271f0ddddd403705a16b950e707d1620ed83717563a8b3c8c76124b4c9cc"
+      "before": "c85a3d98130413dc1322fb646b645c825dc0dbef6ec08ba5ea00e7794e77df85",
+      "after": "f2e7d5a57021c7e80e69dca1aa2e09703099d942938b5d65b7ac32ac57a3d054"
     },
     "backend/internal/service/gateway_usage_billing.go": {
       "before": "27905b57f720ebd4a6e9dd4e2607b0c40ede9ea01673db7d6d4b390675a534ef",
@@ -409,8 +410,8 @@
       "after": "55602120918ccaa1455d5e52971ba7ff92e89b525b2dc51d2d08f96c34cd1591"
     },
     "frontend/src/components/admin/usage/UsageTable.vue": {
-      "before": "d31a57ae6155a30b89b96779cc6094a76a2935418152c9134af78bc97fda11f7",
-      "after": "59e58cbecdfca89003b022acecf20abec1ba0a3bf7f799db6e601ccfdba42dd7"
+      "before": "4242ade2768df6f4ca788e2658724a75f241b95d45a6b0519770b083960b4881",
+      "after": "1303241ec459bb8bb3ebb27b9c2223647e22ad268fa2d5a9834b9396858d8d5e"
     },
     "frontend/src/components/common/AnnouncementBell.vue": {
       "before": "1f162281d23d06c8f43f61508c3486156b280e4ea561630fc79a2dabc5d9a6bf",
@@ -569,5 +570,5 @@
       "after": "76128eb9ac9c3ece11aef11906e45a35b1ed6cb2cf73b8edacb7b47fea7b9a13"
     }
   },
-  "patch_sha256": "16164eea5997d41f4f99644532d4b4cd53fa22b3e48be0f0fbf21148afab7449"
+  "patch_sha256": "cbf04f104fbfcd335e4a7a5b86eebdc1dbeb2fcbadf6dab6cea9e423874b11ff"
 }

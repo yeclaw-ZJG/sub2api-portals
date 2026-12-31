@@ -39,7 +39,7 @@ BEGIN
         WHERE filename='252_channel_pricing_ultrafast_multiplier.sql'
           AND checksum='458752b3523254ee60ab4a821261ab64df9216a6f208c1960e7b816f8c7cfd1d'
     ) THEN
-        RAISE EXCEPTION 'Expected official v0.2.30–v0.2.33 migration 252 and its exact checksum';
+        RAISE EXCEPTION 'Expected official v0.2.30–v0.2.34 migration 252 and its exact checksum';
     END IF;
     IF EXISTS (SELECT 1 FROM schema_migrations WHERE filename='253_group_image_price_8k.sql') THEN
         IF NOT EXISTS (
@@ -83,6 +83,52 @@ BEGIN
     ELSE
         RAISE NOTICE 'Official 8K usage migration introduced in v0.2.33 is pending';
     END IF;
+    IF EXISTS (SELECT 1 FROM schema_migrations WHERE filename='255_recreate_ops_alert_silences.sql') THEN
+        IF NOT EXISTS (
+            SELECT 1 FROM schema_migrations WHERE filename='255_recreate_ops_alert_silences.sql' AND checksum='e92f244ced97af590d110f01e118431499dec6e1e0fc8334991b21fb64b2d6c7'
+        ) OR NOT EXISTS (
+            SELECT 1 FROM schema_migrations WHERE filename='254_allow_8k_image_usage.sql'
+        ) THEN
+            RAISE EXCEPTION 'Official alert silence migration checksum or prerequisite mismatch';
+        END IF;
+    ELSE
+        RAISE NOTICE 'Official alert silence migration introduced in v0.2.34 is pending';
+    END IF;
+    -- Existing sites may already have the table. IF NOT EXISTS does not
+    -- repair an incompatible table or a conflicting index.
+    IF to_regclass('ops_alert_silences') IS NOT NULL THEN
+        IF NOT EXISTS (
+            SELECT 1 FROM pg_class WHERE oid=to_regclass('ops_alert_silences') AND relkind IN ('r','p')
+        ) OR (SELECT count(*) FROM (VALUES
+              ('id','bigint',true),('rule_id','bigint',true),('platform','character varying(64)',true),
+              ('group_id','bigint',false),('region','character varying(64)',false),
+              ('until','timestamp with time zone',true),('reason','text',false),
+              ('created_by','bigint',false),('created_at','timestamp with time zone',true)
+            ) AS x(col,typ,nn) JOIN pg_attribute a ON a.attrelid=to_regclass('ops_alert_silences')
+              AND a.attname=x.col AND NOT a.attisdropped AND a.attnum>0
+              AND format_type(a.atttypid,a.atttypmod)=x.typ AND a.attnotnull=x.nn)<>9 THEN
+            RAISE EXCEPTION 'Alert silence table is incompatible with official migration 255';
+        END IF;
+    ELSIF EXISTS (SELECT 1 FROM schema_migrations WHERE filename='255_recreate_ops_alert_silences.sql') THEN
+        RAISE EXCEPTION 'Alert silence table missing after official migration 255';
+    END IF;
+    IF to_regclass('idx_ops_alert_silences_lookup') IS NOT NULL OR
+       EXISTS (SELECT 1 FROM schema_migrations WHERE filename='255_recreate_ops_alert_silences.sql') THEN
+        IF NOT EXISTS (
+            SELECT 1 FROM pg_index i JOIN pg_class c ON c.oid=i.indexrelid JOIN pg_am am ON am.oid=c.relam
+            WHERE i.indexrelid=to_regclass('idx_ops_alert_silences_lookup')
+              AND i.indrelid=to_regclass('ops_alert_silences') AND i.indisvalid AND i.indisready
+              AND am.amname='btree' AND NOT i.indisunique AND i.indpred IS NULL
+              AND i.indnkeyatts=5 AND i.indexprs IS NULL AND (
+                SELECT array_agg(a.attname::text ORDER BY k.pos)
+                FROM unnest(i.indkey) WITH ORDINALITY AS k(num,pos)
+                JOIN pg_attribute a ON a.attrelid=i.indrelid AND a.attnum=k.num
+                WHERE k.pos<=i.indnkeyatts
+              )=ARRAY['rule_id','platform','group_id','region','until']
+        ) THEN
+            RAISE EXCEPTION 'Official alert silence lookup index is missing or incompatible';
+        END IF;
+    END IF;
     IF EXISTS (SELECT 1 FROM schema_migrations WHERE filename ~ '^0*254[_.-]' AND filename NOT IN (migration, '254_allow_8k_image_usage.sql')) THEN
         RAISE EXCEPTION 'Another migration owns number 254';
     END IF;
@@ -91,7 +137,7 @@ BEGIN
         RAISE EXCEPTION 'The recorded partner migration differs from this package';
     END IF;
     IF EXISTS (SELECT 1 FROM schema_migrations WHERE
-        (filename ~ '^0*255[_.-]' AND filename<>notices) OR
+        (filename ~ '^0*255[_.-]' AND filename NOT IN (notices, '255_recreate_ops_alert_silences.sql')) OR
         (filename ~ '^0*256[_.-]' AND filename<>retirement)) THEN
         RAISE EXCEPTION 'Migration number 255 or 256 is occupied';
     END IF;

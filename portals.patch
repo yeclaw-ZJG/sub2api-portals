@@ -1252,7 +1252,7 @@ diff --git a/backend/internal/handler/dto/types.go b/backend/internal/handler/dt
 diff --git a/backend/internal/handler/gateway_handler.go b/backend/internal/handler/gateway_handler.go
 --- a/backend/internal/handler/gateway_handler.go
 +++ b/backend/internal/handler/gateway_handler.go
-@@ -1281,6 +1281,10 @@
+@@ -1293,6 +1293,10 @@
  						zap.Bool("fallback_used", fallbackUsed),
  					)
  					if !fallbackUsed && fallbackGroupID != nil && *fallbackGroupID > 0 {
@@ -1263,7 +1263,7 @@ diff --git a/backend/internal/handler/gateway_handler.go b/backend/internal/hand
  						fallbackGroup, err := h.gatewayService.ResolveGroupByID(c.Request.Context(), *fallbackGroupID)
  						if err != nil {
  							reqLog.Warn("gateway.resolve_fallback_group_failed", zap.Int64("fallback_group_id", *fallbackGroupID), zap.Error(err))
-@@ -1962,6 +1966,13 @@
+@@ -1974,6 +1978,13 @@
  	isQuotaLimited := apiKey.Quota > 0 || apiKey.HasRateLimits()
  
  	if isQuotaLimited {
@@ -1277,7 +1277,7 @@ diff --git a/backend/internal/handler/gateway_handler.go b/backend/internal/hand
  		h.usageQuotaLimited(c, ctx, apiKey, usageData, dailyUsage, modelStats)
  		return
  	}
-@@ -2064,6 +2075,9 @@
+@@ -2076,6 +2087,9 @@
  			var rateLimits []gin.H
  			if apiKey.RateLimit5h > 0 {
  				used := rateLimitData.EffectiveUsage5h()
@@ -1287,7 +1287,7 @@ diff --git a/backend/internal/handler/gateway_handler.go b/backend/internal/hand
  				entry := gin.H{
  					"window":       "5h",
  					"limit":        apiKey.RateLimit5h,
-@@ -2078,6 +2092,9 @@
+@@ -2090,6 +2104,9 @@
  			}
  			if apiKey.RateLimit1d > 0 {
  				used := rateLimitData.EffectiveUsage1d()
@@ -1297,7 +1297,7 @@ diff --git a/backend/internal/handler/gateway_handler.go b/backend/internal/hand
  				entry := gin.H{
  					"window":       "1d",
  					"limit":        apiKey.RateLimit1d,
-@@ -2092,6 +2109,9 @@
+@@ -2104,6 +2121,9 @@
  			}
  			if apiKey.RateLimit7d > 0 {
  				used := rateLimitData.EffectiveUsage7d()
@@ -1307,7 +1307,7 @@ diff --git a/backend/internal/handler/gateway_handler.go b/backend/internal/hand
  				entry := gin.H{
  					"window":       "7d",
  					"limit":        apiKey.RateLimit7d,
-@@ -2170,6 +2190,36 @@
+@@ -2182,6 +2202,36 @@
  		return
  	}
  
@@ -3882,7 +3882,7 @@ diff --git a/backend/internal/repository/partner_upgrade_pg_test.go b/backend/in
 new file mode 100644
 --- /dev/null
 +++ b/backend/internal/repository/partner_upgrade_pg_test.go
-@@ -0,0 +1,150 @@
+@@ -0,0 +1,172 @@
 +//go:build partnerpg
 +
 +package repository
@@ -3907,7 +3907,7 @@ new file mode 100644
 +// A second, empty database in the disposable integration cluster exercises
 +// a real populated upgrade using the application's own migration runner.
 +func TestPartnerPopulatedUpgrade(t *testing.T) {
-+	for _, prior := range []string{"v0.1.0", "v0.2.0", "v0.2.32"} {
++	for _, prior := range []string{"v0.1.0", "v0.2.0", "v0.2.32", "v0.2.33"} {
 +		t.Run(prior, func(t *testing.T) { testPartnerPopulatedUpgrade(t, prior) })
 +	}
 +}
@@ -3952,7 +3952,7 @@ new file mode 100644
 +	names, err := fs.Glob(migrations.FS, "*.sql")
 +	require.NoError(t, err)
 +	for _, n := range names {
-+		if n == "253_group_image_price_8k.sql" || n == "254_allow_8k_image_usage.sql" {
++		if n == "253_group_image_price_8k.sql" || n == "254_allow_8k_image_usage.sql" || n == "255_recreate_ops_alert_silences.sql" {
 +			continue
 +		}
 +		content, e := migrations.FS.ReadFile(n)
@@ -3980,7 +3980,7 @@ new file mode 100644
 +	exec("UPDATE users SET status='disabled',frozen_balance=1.75 WHERE id=106")
 +	exec("UPDATE users SET balance=-2.5 WHERE id=107")
 +	exec("CREATE TABLE snapshot_members AS SELECT id,balance,frozen_balance,status,password_hash,registration_portal FROM users")
-+	if prior == "v0.2.0" || prior == "v0.2.32" {
++	if prior == "v0.2.0" || prior == "v0.2.32" || prior == "v0.2.33" {
 +		require.NoError(t, applyMigrationsFS(ctx, db, previous))
 +		count("SELECT count(*) FROM schema_migrations", 309)
 +		count("SELECT count(*) FROM partner_site_memberships", 500)
@@ -3988,7 +3988,7 @@ new file mode 100644
 +		old = previous
 +	}
 +	count("SELECT count(*) FROM information_schema.columns WHERE table_schema='public' AND table_name='groups' AND column_name='image_price_8k'", 0)
-+	if prior == "v0.2.32" {
++	if prior == "v0.2.32" || prior == "v0.2.33" {
 +		const pricing = "253_group_image_price_8k.sql"
 +		b, err := migrations.FS.ReadFile(pricing)
 +		require.NoError(t, err)
@@ -3997,12 +3997,34 @@ new file mode 100644
 +		count("SELECT count(*) FROM schema_migrations", 310)
 +		exec("INSERT INTO groups(name,image_price_8k,search_price_per_1k) VALUES('old tier',0.125,0.75)")
 +	}
++	if prior == "v0.2.33" {
++		const usage = "254_allow_8k_image_usage.sql"
++		data, err := migrations.FS.ReadFile(usage)
++		require.NoError(t, err)
++		previous[usage] = &fstest.MapFile{Data: data}
++		require.NoError(t, applyMigrationsFS(ctx, db, previous))
++		count("SELECT count(*) FROM schema_migrations", 311)
++	}
++	count("SELECT count(*) FROM schema_migrations WHERE filename='255_recreate_ops_alert_silences.sql'", 0)
++	if prior != "v0.1.0" {
++		exec("INSERT INTO partner_notices(site_id,title,content,notify_mode) VALUES($1,'fixture','previous body','silent')", site)
++		exec("INSERT INTO partner_notice_reads(site_id,notice_id,user_id) SELECT site_id,id,101 FROM partner_notices WHERE site_id=$1", site)
++	}
++	exec("CREATE TEMP TABLE prior_notices AS SELECT * FROM schema_migrations WHERE filename='255_partner_notices.sql'")
 +	require.NoError(t, ApplyMigrations(ctx, db))
++	exec("INSERT INTO ops_alert_silences(rule_id,platform,until,reason) VALUES(88,'openai',now()+interval '1 hour','upgrade fixture')")
 +	require.NoError(t, ApplyMigrations(ctx, db))
-+	count("SELECT count(*) FROM schema_migrations", 311)
++	count("SELECT count(*) FROM schema_migrations", 312)
++	count("SELECT count(*) FROM schema_migrations WHERE filename IN ('255_partner_notices.sql','255_recreate_ops_alert_silences.sql')", 2)
++	count("SELECT count(*) FROM (TABLE prior_notices EXCEPT TABLE schema_migrations) AS delta", 0)
++	if prior != "v0.1.0" {
++		count("SELECT count(*) FROM partner_notices n JOIN partner_notice_reads r ON (n.site_id,n.id)=(r.site_id,r.notice_id) WHERE n.content='previous body' AND r.user_id=101", 1)
++	}
++	count("SELECT count(*) FROM ops_alert_silences WHERE rule_id=88 AND reason='upgrade fixture'", 1)
++	count("SELECT count(*) FROM pg_index WHERE indexrelid='idx_ops_alert_silences_lookup'::regclass AND indrelid='ops_alert_silences'::regclass AND indisvalid", 1)
 +	count("SELECT count(*) FROM schema_migrations WHERE filename IN ('254_partner_sites.sql','254_allow_8k_image_usage.sql')", 2)
 +	count("SELECT count(*) FROM pg_constraint WHERE conrelid='usage_logs'::regclass AND conname='usage_logs_image_billing_size_check' AND pg_get_constraintdef(oid) LIKE '%''8K''%'", 1)
-+	if prior == "v0.2.32" {
++	if prior == "v0.2.32" || prior == "v0.2.33" {
 +		count("SELECT count(*) FROM groups WHERE name='old tier' AND image_price_8k=0.125 AND search_price_per_1k=0.75", 1)
 +	}
 +	count("SELECT count(*) FROM information_schema.columns WHERE table_schema='public' AND table_name='groups' AND column_name='image_price_8k' AND is_nullable='YES'", 1)
@@ -4031,7 +4053,7 @@ new file mode 100644
 +	count("SELECT count(*) FROM partner_site_charges", 501)
 +	count("SELECT count(*) FROM snapshot_members s JOIN users u USING(id) WHERE (u.balance,u.frozen_balance,u.status,u.password_hash) IS DISTINCT FROM (s.balance,s.frozen_balance,s.status,s.password_hash)", 0)
 +	count("SELECT count(*) FROM partner_site_memberships WHERE closed_at IS NOT NULL", 501)
-+	t.Logf("populated upgrade from %s to 311 migrations, 500 prior members, keys and receipts, one compatible write, then closure", prior)
++	t.Logf("populated upgrade from %s to 312 migrations, 500 prior members, keys and receipts, one compatible write, then closure", prior)
 +}
 diff --git a/backend/internal/repository/partner_usage_source.go b/backend/internal/repository/partner_usage_source.go
 new file mode 100644

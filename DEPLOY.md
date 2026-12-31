@@ -2,11 +2,11 @@
 
 # 部署、接入与回退
 
-适用环境为已经完成初始化的 Sub2API v0.2.33 标准模式主站。首次部署需要主站管理员安装扩展、配置网关和检查数据库。之后接入新域名只需在管理页操作。生产配置、数据库、证书、日志和用户上传文件应保存在构建目录之外。
+适用环境为已经完成初始化的 Sub2API v0.2.34 标准模式主站。首次部署需要主站管理员安装扩展、配置网关和检查数据库。之后接入新域名只需在管理页操作。生产配置、数据库、证书、日志和用户上传文件应保存在构建目录之外。
 
 ## 1. 核对版本和备份
 
-- 新安装准备官方 v0.2.33 源码，核对提交 `efc24fdc0bc22376cb0c5652960c4637269155b9` 和 LF 换行。已安装 v0.1.0、v0.2.0 或 v0.2.32 的站点请使用 [跨版本升级流程](README.md#从已发布版本升级)。旧源码仅用于核对，不在上面叠加新版补丁。其他定制请在独立分支人工合并。
+- 新安装准备官方 v0.2.34 源码，核对提交 `73c6954c498473e98a166d2143d5653dae8458d3` 和 LF 换行。已安装 v0.1.0、v0.2.0、v0.2.32 或 v0.2.33 的站点请使用 [跨版本升级流程](README.md#从已发布版本升级)。旧源码仅用于核对，不在上面叠加新版补丁。其他定制请在独立分支人工合并。
 
 - 保留原镜像、应用数据、网关配置、环境文件、会话签名与加密配置、数据库和证书。记录 Compose 项目名、网络名、卷名和镜像版本。先在隔离环境演练恢复。
 - 安装器要求 Python 3.9+。在源码目录之外解压本功能包。核对 ZIP 的外部 SHA-256，再进入解压后的目录。以下为首次安装命令，在同一 Linux 终端执行。若按 README 完成了跨版本升级，则在安装包目录执行 `KIT="$PWD"` 和 `SOURCE="$NEXT"`，直接继续第 2 节。
@@ -15,8 +15,8 @@
 set -eu
 KIT="$PWD"
 sha256sum -c SHA256SUMS
-SOURCE="$(cd ../sub2api-v0.2.33 && pwd)"
-git -C "$SOURCE" merge-base --is-ancestor efc24fdc0bc22376cb0c5652960c4637269155b9 HEAD
+SOURCE="$(cd ../sub2api-v0.2.34 && pwd)"
+git -C "$SOURCE" merge-base --is-ancestor 73c6954c498473e98a166d2143d5653dae8458d3 HEAD
 python3 "$KIT/install.py" check --source "$SOURCE"
 python3 "$KIT/install.py" apply --source "$SOURCE"
 python3 "$KIT/install.py" verify --source "$SOURCE"
@@ -24,7 +24,7 @@ python3 "$KIT/install.py" verify --source "$SOURCE"
 
 源码安装可重复执行。请保留新旧安装包及各自源码同级的备份目录。副站使用独立域名，主站与副站各自使用该来源的浏览器存储。请勿将不同站点放在同一域名的不同路径，或用代理将副站转向主站登录接口。
 
-**组合限制**　缓存计费与一键副站在 5 个文件上存在冲突，涉及用量汇总、趋势、API 密钥缓存和分组管理。请勿将这两个包直接叠加，三包组合也未通过验收。两个已验证的组合均从官方 v0.2.33 干净 Git 分支开始，分别为「兑换码 + 缓存计费」和「兑换码 + 一键副站」。
+**组合限制**　缓存计费与一键副站在 5 个文件上存在冲突，涉及用量汇总、趋势、API 密钥缓存和分组管理。请勿将这两个包直接叠加，三包组合也未通过验收。两个已验证的组合均从官方 v0.2.34 干净 Git 分支开始，分别为「兑换码 + 缓存计费」和「兑换码 + 一键副站」。
 
 ## 2. 预检数据库
 
@@ -45,6 +45,8 @@ psql -X -v ON_ERROR_STOP=1 -f "$KIT/preflight.sql"
 
 **两份 254 迁移都必须保留。** 官方 `254_allow_8k_image_usage.sql` 更新图片规格约束，副站 `254_partner_sites.sql` 管理站点和会员。官方迁移器按完整文件名登记，原副站迁移无须改名或重跑。预检会拒绝其余同号文件、错误摘要和缺失的 8K 用量约束。
 
+**两份 255 迁移也要保留。** 官方 `255_recreate_ops_alert_silences.sql` 补齐主站告警静默表和索引，副站 `255_partner_notices.sql` 管理公告与已读记录。升级前允许官方迁移尚未登记。若预检发现不兼容的同名表、索引、迁移摘要或其他同号文件，请先核对数据库结构和来源。升级后共 309 条官方迁移与 3 条副站迁移，使用完整文件名逐项检查。
+
 三份扩展迁移均沿用 v0.2.0 的文件名及原文。由应用自带迁移器按完整文件名依次执行未登记的迁移。从 v0.2.30 升级时还会补齐官方 `253_group_image_price_8k.sql`，保留已配置的 8K 图片单价。迁移号冲突、摘要错误或发现异常关联时请先排查，不要手工修改登记摘要。升级会锁定用户及密钥表，较大数据库应预留等待时间。应用实例必须共用同一数据库及主站地址。旧实例仅用于完成交接期既有业务，切流完成并确认旧实例已排空前，不开放新版的发布公告、关站及释放操作。不要把旧静态页面与新接口混用。
 
 ## 3. 构建一份主副站共用的应用
@@ -53,12 +55,12 @@ psql -X -v ON_ERROR_STOP=1 -f "$KIT/preflight.sql"
 
 ```sh
 python3 "$KIT/install.py" verify --source "$SOURCE"
-DOCKER_BUILDKIT=1 docker build --build-arg VERSION=0.2.33-yeclaw-portals.1 \
-  --build-arg COMMIT=efc24fd-portals.1 -t yeclaw-portals:0.2.33-r1 "$SOURCE"
-docker image inspect --format '{{.Id}}' yeclaw-portals:0.2.33-r1
+DOCKER_BUILDKIT=1 docker build --build-arg VERSION=0.2.34-yeclaw-portals.1 \
+  --build-arg COMMIT=73c6954-portals.1 -t yeclaw-portals:0.2.34-r1 "$SOURCE"
+docker image inspect --format '{{.Id}}' yeclaw-portals:0.2.34-r1
 ```
 
-安装器核对官方 Dockerfile、忽略规则、入口脚本及安装状态。构建前请确认所有 SQL 迁移保留 LF 换行。以上命令生成本地镜像 `yeclaw-portals:0.2.33-r1`。它不推送镜像、不启动服务。已有同名镜像时先为旧版本保存独立标签。前端已嵌入主程序，无需静态目录挂载。
+安装器核对官方 Dockerfile、忽略规则、入口脚本及安装状态。构建前请确认所有 SQL 迁移保留 LF 换行。以上命令生成本地镜像 `yeclaw-portals:0.2.34-r1`。它不推送镜像、不启动服务。已有同名镜像时先为旧版本保存独立标签。前端已嵌入主程序，无需静态目录挂载。
 
 ### 在 Linux 本机构建
 
@@ -180,7 +182,7 @@ portals_compose ps
 python3 "$KIT/install.py" rollback --source "$SOURCE"
 ```
 
-`rollback` 只还原新目录中的官方 v0.2.33 源码。原目录没有被修改。切回任何版本前还需单独复核上游兼容性。若计划回到 v0.1.0，先停止新版本写入、等待在途结算并核对备份，在同一已配置的数据库连接上执行下面的只读检查。该检查只判断现有数据能否被首版理解，不会切换或阻断真实流量。
+`rollback` 只还原新目录中的官方 v0.2.34 源码。原目录没有被修改。切回任何版本前还需单独复核上游兼容性。若计划回到 v0.1.0，先停止新版本写入、等待在途结算并核对备份，在同一已配置的数据库连接上执行下面的只读检查。该检查只判断现有数据能否被首版理解，不会切换或阻断真实流量。
 
 ```sh
 psql -X -v ON_ERROR_STOP=1 -c "SET partner.require_v1_compat TO 'on'" -f "$KIT/preflight.sql"
